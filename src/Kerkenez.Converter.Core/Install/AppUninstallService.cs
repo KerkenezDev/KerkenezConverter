@@ -98,6 +98,13 @@ public static class AppUninstallService
     {
         try
         {
+            var downloadsDir = AppIdentity.GetDownloadsDirectory(localAppDataOverride);
+            if (Directory.Exists(Path.Combine(downloadsDir, "models")) ||
+                Directory.Exists(Path.Combine(downloadsDir, "runtimes")))
+            {
+                return true;
+            }
+
             var localDir = AppIdentity.GetAppDataDirectory(localAppDataOverride);
             if (Directory.Exists(localDir) && Directory.EnumerateFileSystemEntries(localDir).Any())
             {
@@ -277,9 +284,13 @@ public static class AppUninstallService
             }
         }
 
-        // 5. Remove local & roaming user data (saved Markdown themes, Whisper models/runtimes).
+        // 5. Remove local & roaming user data (downloaded Whisper models/runtimes, saved Markdown themes).
         if (!options.KeepData)
         {
+            var downloadsDir = AppIdentity.GetDownloadsDirectory(localAppData);
+            TryDeleteDirectoryWithParentCleanup(Path.Combine(downloadsDir, "models"), options.DryRun, actions, warnings);
+            TryDeleteDirectoryWithParentCleanup(Path.Combine(downloadsDir, "runtimes"), options.DryRun, actions, warnings);
+
             var localDataDir = AppIdentity.GetAppDataDirectory(localAppData);
             var roamingDataDir = AppIdentity.GetRoamingDataDirectory(roamingAppData);
 

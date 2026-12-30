@@ -28,7 +28,7 @@ public sealed class DependencyDetectorTests
 
         var report = await detector.DetectAsync();
 
-        Assert.Equal(9, report.Items.Count);
+        Assert.Equal(11, report.Items.Count);
         var byKind = report.Items.ToDictionary(i => i.Kind);
 
         Assert.Equal(DependencyAvailability.Available, byKind[DependencyKind.Ffmpeg].Availability);
@@ -42,6 +42,8 @@ public sealed class DependencyDetectorTests
         Assert.Contains("tr-TR", byKind[DependencyKind.WindowsOcr].Details);
         Assert.Equal(DependencyAvailability.Available, byKind[DependencyKind.Ocrmypdf].Availability);
         Assert.Equal(DependencyAvailability.Missing, byKind[DependencyKind.FasterWhisper].Availability);
+        Assert.Contains(DependencyKind.WhisperRuntime, byKind.Keys);
+        Assert.Contains(DependencyKind.WhisperModels, byKind.Keys);
         Assert.Equal(DependencyAvailability.Outdated, byKind[DependencyKind.KconvCli].Availability);
     }
 

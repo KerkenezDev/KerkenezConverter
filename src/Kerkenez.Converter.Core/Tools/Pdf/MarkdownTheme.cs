@@ -166,11 +166,10 @@ public static class MarkdownThemeStore
     };
 
     public static string GetDefaultThemesDirectory() =>
-        Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Kerkenez",
-            "Converter",
-            "themes");
+        Path.Combine(AppIdentity.GetRoamingDataDirectory(), "themes");
+
+    private static string GetLegacyThemesDirectory() =>
+        Path.Combine(AppIdentity.GetAppDataDirectory(), "themes");
 
     public static MarkdownTheme Resolve(string? themeNameOrJsonPath, string? themesDirectoryOverride = null)
     {
@@ -196,14 +195,26 @@ public static class MarkdownThemeStore
             return preset;
         }
 
-        // Saved user theme profile by name
+        // Saved user theme profile by name (roaming first, then legacy local fallback)
+        var fileName = SanitizeFileName(trimmed) + ".json";
         var dir = themesDirectoryOverride ?? GetDefaultThemesDirectory();
-        var savedPath = Path.Combine(dir, SanitizeFileName(trimmed) + ".json");
+        var savedPath = Path.Combine(dir, fileName);
         if (File.Exists(savedPath))
         {
             var json = File.ReadAllText(savedPath, Encoding.UTF8);
             return JsonSerializer.Deserialize<MarkdownTheme>(json, JsonOptions)
                 ?? throw new InvalidDataException($"Saved theme '{savedPath}' could not be parsed.");
+        }
+
+        if (themesDirectoryOverride is null)
+        {
+            var legacyPath = Path.Combine(GetLegacyThemesDirectory(), fileName);
+            if (File.Exists(legacyPath))
+            {
+                var json = File.ReadAllText(legacyPath, Encoding.UTF8);
+                return JsonSerializer.Deserialize<MarkdownTheme>(json, JsonOptions)
+                    ?? throw new InvalidDataException($"Saved theme '{legacyPath}' could not be parsed.");
+            }
         }
 
         throw new ArgumentException(
@@ -224,9 +235,9 @@ public static class MarkdownThemeStore
     public static IReadOnlyList<string> ListAvailableNames(string? themesDirectoryOverride = null)
     {
         var names = new List<string>(MarkdownThemePresets.All.Select(t => t.Name));
-        var dir = themesDirectoryOverride ?? GetDefaultThemesDirectory();
-        if (Directory.Exists(dir))
+        void ScanDir(string dir)
         {
+            if (!Directory.Exists(dir)) return;
             foreach (var file in Directory.EnumerateFiles(dir, "*.json"))
             {
                 var name = Path.GetFileNameWithoutExtension(file);
@@ -235,6 +246,12 @@ public static class MarkdownThemeStore
                     names.Add(name);
                 }
             }
+        }
+
+        ScanDir(themesDirectoryOverride ?? GetDefaultThemesDirectory());
+        if (themesDirectoryOverride is null)
+        {
+            ScanDir(GetLegacyThemesDirectory());
         }
 
         return names;

@@ -11,6 +11,7 @@ using Kerkenez.Converter.Core.Batch;
 using Kerkenez.Converter.Core.Dependencies;
 using Kerkenez.Converter.Core.Install;
 using Kerkenez.Converter.Core.Tools;
+using Kerkenez.Converter.Core.Tools.Ocr;
 
 namespace Kerkenez.Converter.App.ViewModels;
 
@@ -188,6 +189,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ? SelectedCategory?.Description ?? "Select a conversion category from the left rail."
         : SelectedTool?.Description ?? string.Empty;
     public string ViewModeToggleLabel => IsThumbnailGridView ? "List View" : "Grid View";
+    public string OutputPlaceholderText => IsTextInputTool
+        ? "Optional — leave blank for preview"
+        : "Same folder as input (default)";
 
     public string TextInputStats
     {
@@ -647,6 +651,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
             var result = await _batchRunner.RunAsync(request, progress, _activeRunCts.Token);
             ApplyBatchResultToWorkspace(SelectedTool, result);
+
+            if (!result.DryRun &&
+                result.SucceededCount > 0 &&
+                string.Equals(SelectedTool.Id, TranscribeMediaTool.ToolId, StringComparison.OrdinalIgnoreCase))
+            {
+                RefreshWhisperOptionStatuses();
+                await RefreshDependenciesAsync();
+            }
         }
         catch (OperationCanceledException)
         {
@@ -732,6 +744,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 UpdateCliStatusFromDependency(cliDep);
             }
+
+            RefreshWhisperOptionStatuses();
         }
         catch (Exception ex)
         {
@@ -843,25 +857,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 : single.ErrorMessage ?? "Failed";
         }
 
-        if (result.TotalInputBytes > 0 && result.TotalOutputBytes > 0)
-        {
-            SavingsSummary = result.BytesSaved >= 0
-                ? $"Input {FileMetadataInspector.FormatBytes(result.TotalInputBytes)} → Output {FileMetadataInspector.FormatBytes(result.TotalOutputBytes)} (saved {FileMetadataInspector.FormatBytes(result.BytesSaved)}, {result.SavingsPercent:0.0}%)"
-                : $"Input {FileMetadataInspector.FormatBytes(result.TotalInputBytes)} → Output {FileMetadataInspector.FormatBytes(result.TotalOutputBytes)} (+{FileMetadataInspector.FormatBytes(-result.BytesSaved)})";
-        }
-        else if (result.DryRun)
-        {
-            SavingsSummary = "Dry run completed — no files were written.";
-        }
-        else
-        {
-            SavingsSummary = string.Empty;
-        }
-
         LastOutputDirectory = null;
+        string? firstOut = null;
         if (!result.DryRun && result.SucceededCount > 0)
         {
-            var firstOut = result.Items
+            firstOut = result.Items
                 .SelectMany(i => i.OutputPaths)
                 .FirstOrDefault(p => !string.IsNullOrWhiteSpace(p));
 
@@ -877,6 +877,27 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 LastOutputDirectory = OutputPath;
             }
+        }
+
+        if (result.TotalInputBytes > 0 && result.TotalOutputBytes > 0)
+        {
+            SavingsSummary = result.BytesSaved >= 0
+                ? $"Input {FileMetadataInspector.FormatBytes(result.TotalInputBytes)} → Output {FileMetadataInspector.FormatBytes(result.TotalOutputBytes)} (saved {FileMetadataInspector.FormatBytes(result.BytesSaved)}, {result.SavingsPercent:0.0}%)"
+                : $"Input {FileMetadataInspector.FormatBytes(result.TotalInputBytes)} → Output {FileMetadataInspector.FormatBytes(result.TotalOutputBytes)} (+{FileMetadataInspector.FormatBytes(-result.BytesSaved)})";
+        }
+        else if (result.DryRun)
+        {
+            SavingsSummary = "Dry run completed — no files were written.";
+        }
+        else if (!string.IsNullOrWhiteSpace(LastOutputDirectory))
+        {
+            SavingsSummary = !string.IsNullOrWhiteSpace(firstOut) && File.Exists(firstOut)
+                ? $"Saved: {Path.GetFileName(firstOut)}"
+                : $"Saved to {LastOutputDirectory}";
+        }
+        else
+        {
+            SavingsSummary = string.Empty;
         }
 
         QueueHistory.Insert(0, new QueueHistoryEntryViewModel(DateTimeOffset.Now, tool.Title, result));
@@ -970,7 +991,28 @@ public sealed partial class MainWindowViewModel : ObservableObject
             ActiveOptions.Add(field);
         }
 
+        RefreshWhisperOptionStatuses();
         UpdateOptionVisibility();
+    }
+
+    private void RefreshWhisperOptionStatuses()
+    {
+        if (SelectedTool is null ||
+            !string.Equals(SelectedTool.Id, TranscribeMediaTool.ToolId, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var modelOption = ActiveOptions.FirstOrDefault(o => string.Equals(o.Key, "model", StringComparison.OrdinalIgnoreCase));
+        var runtimeOption = ActiveOptions.FirstOrDefault(o => string.Equals(o.Key, "runtime", StringComparison.OrdinalIgnoreCase));
+        if (modelOption is null && runtimeOption is null)
+        {
+            return;
+        }
+
+        var manager = new WhisperRuntimeManager();
+        modelOption?.UpdateChoices(manager.BuildModelChoices());
+        runtimeOption?.UpdateChoices(manager.BuildRuntimeChoices());
     }
 
     private void UpdateOptionVisibility()
@@ -1058,6 +1100,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(ActiveHeaderDescription));
         OnPropertyChanged(nameof(BackToCategoryLabel));
         OnPropertyChanged(nameof(InspectorSubtitle));
+        OnPropertyChanged(nameof(OutputPlaceholderText));
         RunBatchCommand.NotifyCanExecuteChanged();
         CancelBatchCommand.NotifyCanExecuteChanged();
     }

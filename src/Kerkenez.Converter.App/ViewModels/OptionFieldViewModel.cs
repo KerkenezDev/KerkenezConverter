@@ -66,8 +66,29 @@ public sealed partial class OptionFieldViewModel : ObservableObject
     public string? VisibleWhenOptionKey => Definition.VisibleWhenOptionKey;
     public string? VisibleWhenOptionValue => Definition.VisibleWhenOptionValue;
     public IReadOnlyList<string> AllowedValues => Definition.AllowedValues ?? [];
-    public IReadOnlyList<ToolOptionChoice> Choices { get; }
-    public ICollectionView OptionChoicesView { get; }
+    public IReadOnlyList<ToolOptionChoice> Choices { get; private set; }
+    public ICollectionView OptionChoicesView { get; private set; }
+
+    public void UpdateChoices(IReadOnlyList<ToolOptionChoice> newChoices)
+    {
+        ArgumentNullException.ThrowIfNull(newChoices);
+        var preservedValue = TextValue;
+        Choices = newChoices;
+        var choicesView = new ListCollectionView(newChoices.ToList());
+        if (newChoices.Any(c => !string.IsNullOrWhiteSpace(c.Group)))
+        {
+            choicesView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ToolOptionChoice.Group)));
+        }
+        OptionChoicesView = choicesView;
+        OnPropertyChanged(nameof(Choices));
+        OnPropertyChanged(nameof(OptionChoicesView));
+        if (!string.IsNullOrEmpty(preservedValue))
+        {
+            TextValue = preservedValue;
+        }
+        OnPropertyChanged(nameof(SelectedChoiceSummary));
+        OnPropertyChanged(nameof(HasSelectedChoiceSummary));
+    }
 
     public string SelectedChoiceSummary =>
         Choices.FirstOrDefault(c => string.Equals(c.Value, TextValue, StringComparison.OrdinalIgnoreCase))?.Description ?? string.Empty;

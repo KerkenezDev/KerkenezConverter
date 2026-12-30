@@ -10,6 +10,8 @@ public enum DependencyKind
     WindowsOcr,
     Ocrmypdf,
     FasterWhisper,
+    WhisperRuntime,
+    WhisperModels,
     KconvCli
 }
 

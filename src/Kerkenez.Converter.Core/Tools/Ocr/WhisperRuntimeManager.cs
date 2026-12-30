@@ -47,26 +47,160 @@ public sealed class WhisperRuntimeManager
 
     private readonly HttpClient _http;
     private readonly string _rootDirectory;
+    private readonly string? _legacyRootDirectory;
 
     public WhisperRuntimeManager(HttpClient? httpClient = null, string? rootDirectoryOverride = null)
     {
         _http = httpClient ?? new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
-        _rootDirectory = !string.IsNullOrWhiteSpace(rootDirectoryOverride)
-            ? Path.GetFullPath(rootDirectoryOverride)
-            : Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Kerkenez",
-                "Converter");
+        if (!string.IsNullOrWhiteSpace(rootDirectoryOverride))
+        {
+            _rootDirectory = Path.GetFullPath(rootDirectoryOverride);
+            _legacyRootDirectory = null;
+        }
+        else
+        {
+            _rootDirectory = AppIdentity.GetDownloadsDirectory();
+            _legacyRootDirectory = AppIdentity.GetAppDataDirectory();
+        }
     }
 
+    public string RootDirectory => _rootDirectory;
     public string ModelsDirectory => Path.Combine(_rootDirectory, "models", "whisper");
     public string RuntimesDirectory => Path.Combine(_rootDirectory, "runtimes", "whisper");
+
+    private string? LegacyModelsDirectory => _legacyRootDirectory is null
+        ? null
+        : Path.Combine(_legacyRootDirectory, "models", "whisper");
+
+    private string? LegacyRuntimesDirectory => _legacyRootDirectory is null
+        ? null
+        : Path.Combine(_legacyRootDirectory, "runtimes", "whisper");
 
     public string GetModelPath(string modelName) =>
         Path.Combine(ModelsDirectory, $"ggml-{modelName.Trim().ToLowerInvariant()}.bin");
 
     public string GetRuntimeDirectory(string backend) =>
         Path.Combine(RuntimesDirectory, backend.Trim().ToLowerInvariant(), RuntimePackageVersion);
+
+    public string? TryGetInstalledModelPath(string modelName)
+    {
+        var normalized = modelName.Trim().ToLowerInvariant();
+        var primary = GetModelPath(normalized);
+        if (File.Exists(primary) && new FileInfo(primary).Length > 0)
+        {
+            return primary;
+        }
+
+        if (LegacyModelsDirectory is not null)
+        {
+            var legacy = Path.Combine(LegacyModelsDirectory, $"ggml-{normalized}.bin");
+            if (File.Exists(legacy) && new FileInfo(legacy).Length > 0)
+            {
+                return legacy;
+            }
+        }
+
+        return null;
+    }
+
+    public bool IsModelInstalled(string modelName) => TryGetInstalledModelPath(modelName) is not null;
+
+    public string? TryGetInstalledRuntimeDirectory(string backend)
+    {
+        var normalized = backend.Trim().ToLowerInvariant();
+        var primary = GetRuntimeDirectory(normalized);
+        if (HasNativeDlls(primary))
+        {
+            return primary;
+        }
+
+        if (LegacyRuntimesDirectory is not null)
+        {
+            var legacy = Path.Combine(LegacyRuntimesDirectory, normalized, RuntimePackageVersion);
+            if (HasNativeDlls(legacy))
+            {
+                return legacy;
+            }
+        }
+
+        return null;
+    }
+
+    public bool IsRuntimeInstalled(string backend) => TryGetInstalledRuntimeDirectory(backend) is not null;
+
+    public IReadOnlyList<(string Id, string Path, long SizeBytes)> GetInstalledModels()
+    {
+        var found = new Dictionary<string, (string Path, long SizeBytes)>(StringComparer.OrdinalIgnoreCase);
+
+        void Scan(string? dir)
+        {
+            if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir)) return;
+            foreach (var file in Directory.EnumerateFiles(dir, "ggml-*.bin", SearchOption.TopDirectoryOnly))
+            {
+                var info = new FileInfo(file);
+                if (info.Length <= 0) continue;
+                var stem = Path.GetFileNameWithoutExtension(file);
+                if (stem.StartsWith("ggml-", StringComparison.OrdinalIgnoreCase))
+                {
+                    var id = stem["ggml-".Length..];
+                    found.TryAdd(id, (file, info.Length));
+                }
+            }
+        }
+
+        Scan(ModelsDirectory);
+        Scan(LegacyModelsDirectory);
+
+        return found
+            .OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(kv => (kv.Key, kv.Value.Path, kv.Value.SizeBytes))
+            .ToList();
+    }
+
+    public IReadOnlyList<(string Backend, string DirectoryPath)> GetInstalledRuntimes()
+    {
+        var list = new List<(string Backend, string DirectoryPath)>();
+        foreach (var backend in SupportedBackends)
+        {
+            var dir = TryGetInstalledRuntimeDirectory(backend);
+            if (dir is not null)
+            {
+                list.Add((backend, dir));
+            }
+        }
+        return list;
+    }
+
+    public IReadOnlyList<ToolOptionChoice> BuildModelChoices()
+    {
+        return ModelCatalog.Select(m =>
+        {
+            var installed = IsModelInstalled(m.Id);
+            return new ToolOptionChoice(
+                Value: m.Id,
+                Label: m.Label,
+                Group: m.LanguageGroup,
+                Details: installed ? $"Installed · {m.DownloadSize}" : $"{m.DownloadSize} · {m.MemoryRequired}",
+                Description: installed
+                    ? $"Installed locally · Memory {m.MemoryRequired} · Ready for offline use"
+                    : m.Summary);
+        }).ToArray();
+    }
+
+    public IReadOnlyList<ToolOptionChoice> BuildRuntimeChoices()
+    {
+        return RuntimeChoices.Select(c =>
+        {
+            var installed = IsRuntimeInstalled(c.Value);
+            if (!installed) return c;
+            return new ToolOptionChoice(
+                Value: c.Value,
+                Label: c.Label,
+                Group: c.Group,
+                Details: $"Installed · {c.Details}",
+                Description: $"Installed locally (v{RuntimePackageVersion}) · {c.Description}");
+        }).ToArray();
+    }
 
     public static string GetModelDownloadUrl(string modelName) =>
         $"https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-{modelName.Trim().ToLowerInvariant()}.bin";
@@ -97,6 +231,22 @@ public sealed class WhisperRuntimeManager
             return modelPath;
         }
 
+        // Migrate existing model from legacy folder so users don't re-download multi-GB files.
+        var existing = TryGetInstalledModelPath(modelName);
+        if (existing is not null)
+        {
+            try
+            {
+                Directory.CreateDirectory(ModelsDirectory);
+                File.Move(existing, modelPath, overwrite: false);
+                return modelPath;
+            }
+            catch
+            {
+                return existing;
+            }
+        }
+
         if (!allowDownload)
         {
             throw new FileNotFoundException(
@@ -120,10 +270,26 @@ public sealed class WhisperRuntimeManager
         CancellationToken cancellationToken = default)
     {
         var runtimeDir = GetRuntimeDirectory(backend);
-        if (Directory.Exists(runtimeDir) &&
-            Directory.EnumerateFiles(runtimeDir, "*.dll", SearchOption.TopDirectoryOnly).Any())
+        if (HasNativeDlls(runtimeDir))
         {
             return runtimeDir;
+        }
+
+        // Migrate existing runtime from legacy folder if present.
+        var existing = TryGetInstalledRuntimeDirectory(backend);
+        if (existing is not null)
+        {
+            try
+            {
+                var parent = Path.GetDirectoryName(runtimeDir)!;
+                Directory.CreateDirectory(parent);
+                Directory.Move(existing, runtimeDir);
+                return runtimeDir;
+            }
+            catch
+            {
+                return existing;
+            }
         }
 
         if (!allowDownload)
@@ -218,6 +384,10 @@ public sealed class WhisperRuntimeManager
             throw;
         }
     }
+
+    private static bool HasNativeDlls(string dir) =>
+        Directory.Exists(dir) &&
+        Directory.EnumerateFiles(dir, "*.dll", SearchOption.TopDirectoryOnly).Any();
 
     private static void TryDeleteFile(string path)
     {

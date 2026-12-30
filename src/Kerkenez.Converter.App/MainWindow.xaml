@@ -1146,7 +1146,7 @@
                                                 <DataTemplate DataType="{x:Type vm:WorkspaceFileItemViewModel}">
                                                     <TextBlock Text="{Binding StatusText}"
                                                                FontWeight="SemiBold"
-                                                               ToolTip="{Binding LastMessage}"
+                                                               ToolTip="{Binding StatusTooltip}"
                                                                Foreground="{Binding LastStatus, Converter={StaticResource BatchStatusToBrush}}" />
                                                 </DataTemplate>
                                             </GridViewColumn.CellTemplate>
@@ -1545,9 +1545,32 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBox Grid.Column="0"
-                                             Text="{Binding OutputPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                             ToolTip="Optional output directory or file path" />
+                                    <Grid Grid.Column="0">
+                                        <TextBox Text="{Binding OutputPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                 ToolTip="{Binding OutputPlaceholderText}" />
+                                        <TextBlock Text="{Binding OutputPlaceholderText}"
+                                                   IsHitTestVisible="False"
+                                                   VerticalAlignment="Center"
+                                                   Margin="10,0,10,0"
+                                                   FontSize="12"
+                                                   Foreground="{StaticResource TextMutedBrush}"
+                                                   Opacity="0.72"
+                                                   TextTrimming="CharacterEllipsis">
+                                            <TextBlock.Style>
+                                                <Style TargetType="{x:Type TextBlock}">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding OutputPath}" Value="">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding OutputPath}" Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Grid>
                                     <Button Grid.Column="1"
                                             Content="..."
                                             Width="34"

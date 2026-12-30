@@ -51,5 +51,27 @@ public sealed partial class WorkspaceFileItemViewModel : ObservableObject
         _ => "Ready"
     };
 
-    partial void OnLastStatusChanged(BatchItemStatus value) => OnPropertyChanged(nameof(StatusText));
+    public string StatusTooltip
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(LastOutputPath))
+            {
+                return LastMessage ?? StatusText;
+            }
+
+            return string.IsNullOrWhiteSpace(LastMessage)
+                ? $"Output: {LastOutputPath}"
+                : $"{LastMessage}{Environment.NewLine}Output: {LastOutputPath}";
+        }
+    }
+
+    partial void OnLastStatusChanged(BatchItemStatus value)
+    {
+        OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(StatusTooltip));
+    }
+
+    partial void OnLastOutputPathChanged(string? value) => OnPropertyChanged(nameof(StatusTooltip));
+    partial void OnLastMessageChanged(string? value) => OnPropertyChanged(nameof(StatusTooltip));
 }

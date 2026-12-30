@@ -38,7 +38,7 @@ public static class AppIdentity
                 return plusIndex >= 0 ? infoVersion[..plusIndex] : infoVersion;
             }
 
-            return assembly.GetName().Version?.ToString(3) ?? "0.2.0";
+            return assembly.GetName().Version?.ToString(3) ?? "0.2.1";
         }
     }
 
@@ -73,6 +73,11 @@ public static class AppIdentity
         return Path.Combine(baseDir, "Programs", "Kerkenez", UninstallRegistryKeyName);
     }
 
+    public static string GetDownloadsDirectory(string? localAppDataOverride = null)
+    {
+        return GetDefaultAppInstallDirectory(localAppDataOverride);
+    }
+
     public static string GetAppDataDirectory(string? localAppDataOverride = null)
     {
         var baseDir = localAppDataOverride
@@ -96,6 +101,6 @@ public static class AppIdentity
             throw new InvalidOperationException("Unable to resolve ApplicationData directory.");
         }
 
-        return Path.Combine(baseDir, "Kerkenez", "Converter");
+        return Path.Combine(baseDir, "Kerkenez", "converter");
     }
 }

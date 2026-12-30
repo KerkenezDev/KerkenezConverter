@@ -1,5 +1,7 @@
+using Kerkenez.Converter.Core.Batch;
 using Kerkenez.Converter.Core.Execution;
 using Kerkenez.Converter.Core.Install;
+using Kerkenez.Converter.Core.Tools.Ocr;
 using Microsoft.Win32;
 
 namespace Kerkenez.Converter.Core.Dependencies;
@@ -65,6 +67,10 @@ public sealed class DependencyDetector(
             "faster-whisper",
             "faster-whisper.exe",
             "Optional Python transcription bridge (pip install faster-whisper)."));
+
+        var whisperManager = new WhisperRuntimeManager();
+        items.Add(DetectWhisperRuntime(whisperManager));
+        items.Add(DetectWhisperModels(whisperManager));
 
         items.Add(DetectKconvCli());
 
@@ -260,6 +266,57 @@ public sealed class DependencyDetector(
             DependencyAvailability.Available,
             ResolvedPath: resolved,
             Version: _env.GetFileVersion(resolved));
+    }
+
+    private static DependencyStatus DetectWhisperRuntime(WhisperRuntimeManager manager)
+    {
+        var runtimes = manager.GetInstalledRuntimes();
+        if (runtimes.Count == 0)
+        {
+            return new DependencyStatus(
+                DependencyKind.WhisperRuntime,
+                "Whisper.net Runtime",
+                DependencyAvailability.Missing,
+                ResolvedPath: manager.RuntimesDirectory,
+                Details: "Optional — auto-downloads on first run.",
+                InstallHint: "Select CPU or Vulkan GPU in Video / Audio to Text.");
+        }
+
+        var labels = string.Join(", ", runtimes.Select(r => r.Backend));
+        return new DependencyStatus(
+            DependencyKind.WhisperRuntime,
+            "Whisper.net Runtime",
+            DependencyAvailability.Available,
+            ResolvedPath: runtimes[0].DirectoryPath,
+            Version: WhisperRuntimeManager.RuntimePackageVersion,
+            Details: $"Installed: {labels}");
+    }
+
+    private static DependencyStatus DetectWhisperModels(WhisperRuntimeManager manager)
+    {
+        var models = manager.GetInstalledModels();
+        if (models.Count == 0)
+        {
+            return new DependencyStatus(
+                DependencyKind.WhisperModels,
+                "Whisper Models",
+                DependencyAvailability.Missing,
+                ResolvedPath: manager.ModelsDirectory,
+                Details: "Optional — auto-downloads on first run.",
+                InstallHint: "Pick Tiny / Base / Small / Large v3 Turbo in Video / Audio to Text.");
+        }
+
+        var totalBytes = models.Sum(m => m.SizeBytes);
+        var modelList = string.Join(", ", models.Select(m => $"{m.Id} ({FileMetadataInspector.FormatBytes(m.SizeBytes)})"));
+        var folder = Path.GetDirectoryName(models[0].Path) ?? manager.ModelsDirectory;
+
+        return new DependencyStatus(
+            DependencyKind.WhisperModels,
+            "Whisper Models",
+            DependencyAvailability.Available,
+            ResolvedPath: folder,
+            Version: $"{models.Count} cached ({FileMetadataInspector.FormatBytes(totalBytes)})",
+            Details: $"Installed: {modelList}");
     }
 
     private DependencyStatus DetectKconvCli()
