@@ -176,9 +176,12 @@ public sealed class BatchRunner(IToolRegistry registry) : IBatchRunner
         }
 
         // OneToOne or OneToMany: fan out per input file with bounded concurrency.
-        var maxParallel = request.MaxDegreeOfParallelism > 0
+        var requestedParallel = request.MaxDegreeOfParallelism > 0
             ? request.MaxDegreeOfParallelism
             : Math.Clamp(Environment.ProcessorCount, 1, 4);
+        var maxParallel = tool.Metadata.MaxDegreeOfParallelism is > 0
+            ? Math.Min(requestedParallel, tool.Metadata.MaxDegreeOfParallelism.Value)
+            : requestedParallel;
 
         var fileResults = new BatchItemResult[expansion.Files.Count];
         var completed = 0;

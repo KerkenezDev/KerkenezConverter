@@ -19,6 +19,7 @@ public interface ITranscriptionBackend
 
 public sealed class WhisperNetTranscriptionBackend(WhisperRuntimeManager runtimeManager) : ITranscriptionBackend
 {
+    private static readonly SemaphoreSlim InferenceGate = new(1, 1);
     private readonly WhisperRuntimeManager _runtimeManager = runtimeManager ?? throw new ArgumentNullException(nameof(runtimeManager));
 
     public WhisperNetTranscriptionBackend() : this(new WhisperRuntimeManager())
@@ -35,54 +36,62 @@ public sealed class WhisperNetTranscriptionBackend(WhisperRuntimeManager runtime
         IProgress<double>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        var modelPath = await _runtimeManager
-            .EnsureModelAsync(modelName, allowDownload, progress, cancellationToken)
-            .ConfigureAwait(false);
-
-        var runtimeDir = await _runtimeManager
-            .EnsureRuntimeAsync(runtimeBackend, allowDownload, progress, cancellationToken)
-            .ConfigureAwait(false);
-
-        ConfigureWhisperRuntimeLoader(runtimeDir, runtimeBackend);
-
-        using var factory = WhisperFactory.FromPath(modelPath);
-        var builder = factory.CreateBuilder();
-
-        if (string.IsNullOrWhiteSpace(language) || string.Equals(language, "auto", StringComparison.OrdinalIgnoreCase))
+        await InferenceGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
-            if (modelName.EndsWith(".en", StringComparison.OrdinalIgnoreCase))
+            var modelPath = await _runtimeManager
+                .EnsureModelAsync(modelName, allowDownload, progress, cancellationToken)
+                .ConfigureAwait(false);
+
+            var runtimeDir = await _runtimeManager
+                .EnsureRuntimeAsync(runtimeBackend, allowDownload, progress, cancellationToken)
+                .ConfigureAwait(false);
+
+            ConfigureWhisperRuntimeLoader(runtimeDir, runtimeBackend);
+
+            using var factory = WhisperFactory.FromPath(modelPath);
+            var builder = factory.CreateBuilder();
+
+            if (string.IsNullOrWhiteSpace(language) || string.Equals(language, "auto", StringComparison.OrdinalIgnoreCase))
             {
-                builder.WithLanguage("en");
+                if (modelName.EndsWith(".en", StringComparison.OrdinalIgnoreCase))
+                {
+                    builder.WithLanguage("en");
+                }
+                else
+                {
+                    builder.WithLanguageDetection();
+                }
             }
             else
             {
-                builder.WithLanguageDetection();
+                builder.WithLanguage(language.Trim());
             }
-        }
-        else
-        {
-            builder.WithLanguage(language.Trim());
-        }
 
-        if (useVad)
-        {
-            builder.WithNoSpeechThreshold(0.6f);
-        }
-
-        await using var processor = builder.Build();
-        await using var wavStream = File.OpenRead(wavPath);
-
-        var segments = new List<TranscriptSegment>();
-        await foreach (var seg in processor.ProcessAsync(wavStream, cancellationToken).ConfigureAwait(false))
-        {
-            var text = seg.Text?.Trim();
-            if (!string.IsNullOrEmpty(text))
+            if (useVad)
             {
-                segments.Add(new TranscriptSegment(seg.Start, seg.End, text));
+                builder.WithNoSpeechThreshold(0.6f);
             }
-        }
 
-        return segments;
+            await using var processor = builder.Build();
+            await using var wavStream = File.OpenRead(wavPath);
+
+            var segments = new List<TranscriptSegment>();
+            await foreach (var seg in processor.ProcessAsync(wavStream, cancellationToken).ConfigureAwait(false))
+            {
+                var text = seg.Text?.Trim();
+                if (!string.IsNullOrEmpty(text))
+                {
+                    segments.Add(new TranscriptSegment(seg.Start, seg.End, text));
+                }
+            }
+
+            return segments;
+        }
+        finally
+        {
+            InferenceGate.Release();
+        }
     }
 
     private static void ConfigureWhisperRuntimeLoader(string runtimeDir, string runtimeBackend)

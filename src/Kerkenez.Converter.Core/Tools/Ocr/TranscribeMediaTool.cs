@@ -75,7 +75,8 @@ public sealed class TranscribeMediaTool : IConversionTool
             new ToolOptionDefinition("vad", "Enable VAD filter", "Filter silent/non-speech spans.", ToolOptionKind.Boolean, true),
             new ToolOptionDefinition("auto-download", "Auto-download model/runtime", "Download missing Whisper GGML model and runtime pack on-demand.", ToolOptionKind.Boolean, true, VisibleWhenOptionKey: "engine", VisibleWhenOptionValue: "auto|whisper-net")
         ],
-        RequiredDependencies: ["FFmpeg (for non-16kHz-WAV inputs)"]);
+        RequiredDependencies: ["FFmpeg (for non-16kHz-WAV inputs)"],
+        MaxDegreeOfParallelism: 1);
 
     public string ResolveDefaultOutputPath(
         IReadOnlyList<string> inputPaths,

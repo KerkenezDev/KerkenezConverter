@@ -38,7 +38,7 @@ public static class AppIdentity
                 return plusIndex >= 0 ? infoVersion[..plusIndex] : infoVersion;
             }
 
-            return assembly.GetName().Version?.ToString(3) ?? "0.2.2";
+            return assembly.GetName().Version?.ToString(3) ?? "0.2.3";
         }
     }
 

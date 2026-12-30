@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using Kerkenez.Converter.Cli;
 using Kerkenez.Converter.Core.Abstractions;
+using Kerkenez.Converter.Core.Batch;
 using Kerkenez.Converter.Core.Execution;
 using Kerkenez.Converter.Core.Tools.Ocr;
 using Kerkenez.Converter.Core.Tools.Pdf;
@@ -290,6 +291,43 @@ public sealed class OcrAndTranscriptionTests : IDisposable
         using (var doc = JsonDocument.Parse(stdout.ToString())) { Assert.True(doc.RootElement.GetProperty("ok").GetBoolean()); }
     }
 
+    [Fact]
+    public async Task BatchRunner_TranscribeMediaTool_RunsSequentiallyToPreventGpuOom()
+    {
+        var inputs = Enumerable.Range(1, 4)
+            .Select(i => CreateMinimal16kMonoWav($"lecture_{i}.wav"))
+            .ToArray();
+
+        var backend = new ConcurrencyTrackingWhisperBackend();
+        var tool = new TranscribeMediaTool(
+            backend,
+            new FakeProcessRunner("unused"),
+            ffmpegResolver: () => null,
+            fasterWhisperResolver: () => null,
+            whisperCliResolver: () => null);
+
+        var registry = new ToolRegistry();
+        registry.Register(tool);
+        var runner = new BatchRunner(registry);
+
+        var request = new BatchRequest(
+            ToolId: TranscribeMediaTool.ToolId,
+            RawInputs: inputs,
+            OutputPath: _root,
+            Options: new ToolOptionValues(new Dictionary<string, object?>
+            {
+                ["engine"] = "whisper-net",
+                ["format"] = "txt"
+            }),
+            Overwrite: true,
+            MaxDegreeOfParallelism: 4);
+
+        var result = await runner.RunAsync(request);
+
+        Assert.Equal(4, result.SucceededCount);
+        Assert.Equal(1, backend.MaxObservedConcurrency);
+    }
+
     private string CreateMinimal16kMonoWav(string fileName)
     {
         var path = Path.Combine(_root, fileName);
@@ -321,6 +359,38 @@ public sealed class OcrAndTranscriptionTests : IDisposable
             s.Write("fake-native-dll"u8);
         }
         return ms.ToArray();
+    }
+
+    private sealed class ConcurrencyTrackingWhisperBackend : ITranscriptionBackend
+    {
+        private int _current;
+        private int _maxObserved;
+
+        public int MaxObservedConcurrency => Volatile.Read(ref _maxObserved);
+
+        public async Task<IReadOnlyList<TranscriptSegment>> TranscribeWavAsync(
+            string wavPath, string modelName, string runtimeBackend, string language,
+            bool useVad, bool allowDownload, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
+        {
+            var active = Interlocked.Increment(ref _current);
+            int snapshot;
+            do
+            {
+                snapshot = Volatile.Read(ref _maxObserved);
+                if (active <= snapshot) break;
+            }
+            while (Interlocked.CompareExchange(ref _maxObserved, active, snapshot) != snapshot);
+
+            try
+            {
+                await Task.Delay(40, cancellationToken).ConfigureAwait(false);
+                return [new TranscriptSegment(TimeSpan.Zero, TimeSpan.FromSeconds(1), "ok")];
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _current);
+            }
+        }
     }
 
     private sealed class FakeWhisperBackend : ITranscriptionBackend

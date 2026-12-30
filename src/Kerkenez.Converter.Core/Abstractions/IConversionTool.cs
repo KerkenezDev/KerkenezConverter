@@ -10,7 +10,8 @@ public sealed record ToolMetadata(
     IReadOnlyList<string> CliAliases,
     IReadOnlyList<string> SupportedExtensions,
     IReadOnlyList<ToolOptionDefinition> Options,
-    IReadOnlyList<string>? RequiredDependencies = null);
+    IReadOnlyList<string>? RequiredDependencies = null,
+    int? MaxDegreeOfParallelism = null);
 
 public interface IConversionTool
 {
