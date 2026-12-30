@@ -33,7 +33,8 @@ public sealed class ImageCompressTool : IConversionTool
                 Description: "Keep compatible lossy format (auto) or switch to JPG/WebP/AVIF.",
                 Kind: ToolOptionKind.Enum,
                 DefaultValue: "auto",
-                AllowedValues: ["auto", "jpg", "webp", "avif"]),
+                AllowedValues: ["auto", "jpg", "webp", "avif"],
+                Choices: ImageToolHelpers.LossyCompressFormatChoices),
             new ToolOptionDefinition(
                 Key: "max-edge",
                 Label: "Max edge (px)",

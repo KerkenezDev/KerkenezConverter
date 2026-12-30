@@ -49,7 +49,14 @@ public sealed class WhisperNetTranscriptionBackend(WhisperRuntimeManager runtime
 
         if (string.IsNullOrWhiteSpace(language) || string.Equals(language, "auto", StringComparison.OrdinalIgnoreCase))
         {
-            builder.WithLanguageDetection();
+            if (modelName.EndsWith(".en", StringComparison.OrdinalIgnoreCase))
+            {
+                builder.WithLanguage("en");
+            }
+            else
+            {
+                builder.WithLanguageDetection();
+            }
         }
         else
         {

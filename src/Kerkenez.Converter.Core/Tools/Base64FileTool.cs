@@ -24,7 +24,12 @@ public sealed class Base64FileTool : IConversionTool
                 Description: "Encode binary file to Base64 or decode Base64 text to binary.",
                 Kind: ToolOptionKind.Enum,
                 DefaultValue: "encode",
-                AllowedValues: ["encode", "decode"]),
+                AllowedValues: ["encode", "decode"],
+                Choices:
+                [
+                    new("encode", "Encode", Details: "File → Base64"),
+                    new("decode", "Decode", Details: "Base64 → File")
+                ]),
             new ToolOptionDefinition(
                 Key: "line-wrap",
                 Label: "Wrap lines (76 chars)",

@@ -20,11 +20,15 @@ public sealed class PdfSecurityTool : IConversionTool
         SupportedExtensions: [".pdf"],
         Options:
         [
-            new ToolOptionDefinition("action", "Action", "Encrypt (protect) or decrypt (unlock).", ToolOptionKind.Enum, "protect", ["protect", "unlock"]),
+            new ToolOptionDefinition("action", "Action", "Encrypt (protect) or decrypt (unlock).", ToolOptionKind.Enum, "protect", ["protect", "unlock"], Choices:
+            [
+                new("protect", "Protect", Details: "Encrypt PDF"),
+                new("unlock", "Unlock", Details: "Remove password")
+            ]),
             new ToolOptionDefinition("user-password", "User password", "Password required to open (or unlock) the PDF.", ToolOptionKind.String, ""),
-            new ToolOptionDefinition("owner-password", "Owner password", "Optional owner/permissions password.", ToolOptionKind.String, ""),
-            new ToolOptionDefinition("allow-print", "Allow printing", "Permit printing when protecting.", ToolOptionKind.Boolean, true),
-            new ToolOptionDefinition("allow-copy", "Allow copy/extract", "Permit text/image copying when protecting.", ToolOptionKind.Boolean, false)
+            new ToolOptionDefinition("owner-password", "Owner password", "Optional owner/permissions password.", ToolOptionKind.String, "", VisibleWhenOptionKey: "action", VisibleWhenOptionValue: "protect"),
+            new ToolOptionDefinition("allow-print", "Allow printing", "Permit printing when protecting.", ToolOptionKind.Boolean, true, VisibleWhenOptionKey: "action", VisibleWhenOptionValue: "protect"),
+            new ToolOptionDefinition("allow-copy", "Allow copy/extract", "Permit text/image copying when protecting.", ToolOptionKind.Boolean, false, VisibleWhenOptionKey: "action", VisibleWhenOptionValue: "protect")
         ]);
 
     public string ResolveDefaultOutputPath(

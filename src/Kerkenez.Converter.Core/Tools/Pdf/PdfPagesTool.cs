@@ -21,9 +21,20 @@ public sealed class PdfPagesTool : IConversionTool
         SupportedExtensions: [".pdf"],
         Options:
         [
-            new ToolOptionDefinition("mode", "Mode", "Extract selected pages, remove them, or split into individual PDFs.", ToolOptionKind.Enum, "extract", ["extract", "remove", "split-each"]),
-            new ToolOptionDefinition("pages", "Page range", "Comma-separated pages/ranges (e.g. 1-3,7 or 3,1,2). Empty = all.", ToolOptionKind.String, ""),
-            new ToolOptionDefinition("rotate", "Rotate (deg)", "Clockwise rotation applied to kept pages.", ToolOptionKind.Enum, "0", ["0", "90", "180", "270"])
+            new ToolOptionDefinition("mode", "Mode", "Extract selected pages, remove them, or split into individual PDFs.", ToolOptionKind.Enum, "extract", ["extract", "remove", "split-each"], Choices:
+            [
+                new("extract", "Extract Pages", Details: "Keep selected"),
+                new("remove", "Remove Pages", Details: "Drop selected"),
+                new("split-each", "Split Each Page", Details: "1 PDF per page")
+            ]),
+            new ToolOptionDefinition("pages", "Page range", "Comma-separated pages/ranges (e.g. 1-3,7 or 3,1,2). Empty = all.", ToolOptionKind.String, "", VisibleWhenOptionKey: "mode", VisibleWhenOptionValue: "extract|remove"),
+            new ToolOptionDefinition("rotate", "Rotate (deg)", "Clockwise rotation applied to kept pages.", ToolOptionKind.Enum, "0", ["0", "90", "180", "270"], Choices:
+            [
+                new("0", "0°", Details: "No rotation"),
+                new("90", "90°", Details: "Clockwise"),
+                new("180", "180°", Details: "Flip upside down"),
+                new("270", "270°", Details: "Counter-clockwise")
+            ])
         ]);
 
     public string ResolveDefaultOutputPath(

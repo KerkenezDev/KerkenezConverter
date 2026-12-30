@@ -38,11 +38,11 @@ public sealed class VideoFormatTool : IConversionTool
         SupportedExtensions: FfmpegToolHelpers.VideoExtensions,
         Options:
         [
-            new ToolOptionDefinition("format", "Target format", "Output video container.", ToolOptionKind.Enum, "mp4", ["mp4", "mkv", "webm", "mov"]),
+            new ToolOptionDefinition("format", "Target format", "Output video container.", ToolOptionKind.Enum, "mp4", ["mp4", "mkv", "webm", "mov"], Choices: FfmpegToolHelpers.VideoContainerChoices),
             new ToolOptionDefinition("remux", "Instant remux (-c copy)", "Copy streams without re-encoding (lossless and near-instant when codecs are compatible).", ToolOptionKind.Boolean, false),
-            new ToolOptionDefinition("encoder", "Encoder", "Video encoder when transcoding.", ToolOptionKind.Enum, "auto", ["auto", "libx264", "libx265", "libvpx-vp9", "h264_nvenc"]),
-            new ToolOptionDefinition("crf", "Quality (CRF/CQ)", "Lower values yield higher quality and larger files.", ToolOptionKind.Integer, 23, MinValue: 0, MaxValue: 51),
-            new ToolOptionDefinition("audio-kbps", "Audio kbps", "Target audio bitrate when transcoding.", ToolOptionKind.Integer, 160, MinValue: 64, MaxValue: 320)
+            new ToolOptionDefinition("encoder", "Encoder", "Video encoder when transcoding.", ToolOptionKind.Enum, "auto", ["auto", "libx264", "libx265", "libvpx-vp9", "h264_nvenc"], Choices: FfmpegToolHelpers.VideoEncoderChoices, VisibleWhenOptionKey: "remux", VisibleWhenOptionValue: "false"),
+            new ToolOptionDefinition("crf", "Quality (CRF/CQ)", "Lower values yield higher quality and larger files.", ToolOptionKind.Integer, 23, MinValue: 0, MaxValue: 51, VisibleWhenOptionKey: "remux", VisibleWhenOptionValue: "false"),
+            new ToolOptionDefinition("audio-kbps", "Audio kbps", "Target audio bitrate when transcoding.", ToolOptionKind.Integer, 160, MinValue: 64, MaxValue: 320, VisibleWhenOptionKey: "remux", VisibleWhenOptionValue: "false")
         ],
         RequiredDependencies: ["FFmpeg"]);
 

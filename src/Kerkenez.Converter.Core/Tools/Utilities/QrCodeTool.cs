@@ -21,17 +21,36 @@ public sealed class QrCodeTool : IConversionTool
         SupportedExtensions: [],
         Options:
         [
-            new ToolOptionDefinition("payload-type", "Payload type", "Plain text/URL or Wi-Fi credentials.", ToolOptionKind.Enum, "text", ["text", "wifi"]),
-            new ToolOptionDefinition("format", "Output format", "Raster PNG or vector SVG.", ToolOptionKind.Enum, "png", ["png", "svg"]),
-            new ToolOptionDefinition("ecc", "Error correction", "QR error correction level (L/M/Q/H).", ToolOptionKind.Enum, "M", ["L", "M", "Q", "H"]),
+            new ToolOptionDefinition("payload-type", "Payload type", "Plain text/URL or Wi-Fi credentials.", ToolOptionKind.Enum, "text", ["text", "wifi"], Choices:
+            [
+                new("text", "Text / URL", Details: "Link or message"),
+                new("wifi", "Wi-Fi Network", Details: "SSID & password")
+            ]),
+            new ToolOptionDefinition("format", "Output format", "Raster PNG or vector SVG.", ToolOptionKind.Enum, "png", ["png", "svg"], Choices:
+            [
+                new("png", "PNG", Details: "Raster image"),
+                new("svg", "SVG", Details: "Scalable vector")
+            ]),
+            new ToolOptionDefinition("ecc", "Error correction", "QR error correction level (L/M/Q/H).", ToolOptionKind.Enum, "M", ["L", "M", "Q", "H"], Choices:
+            [
+                new("L", "Low (L)", Details: "7% recovery"),
+                new("M", "Medium (M)", Details: "15% recovery"),
+                new("Q", "Quartile (Q)", Details: "25% recovery"),
+                new("H", "High (H)", Details: "30% recovery")
+            ]),
             new ToolOptionDefinition("pixels-per-module", "Module size (px)", "Pixel size per QR module.", ToolOptionKind.Integer, 16, MinValue: 4, MaxValue: 64),
             new ToolOptionDefinition("foreground", "Foreground color", "Hex color for QR modules.", ToolOptionKind.Color, "#000000"),
             new ToolOptionDefinition("background", "Background color", "Hex color for QR background.", ToolOptionKind.Color, "#FFFFFF"),
             new ToolOptionDefinition("quiet-zone", "Quiet zone", "Include standard white border margin.", ToolOptionKind.Boolean, true),
-            new ToolOptionDefinition("wifi-ssid", "Wi-Fi SSID", "Network name (wifi payload type).", ToolOptionKind.String),
-            new ToolOptionDefinition("wifi-password", "Wi-Fi password", "Network password (wifi payload type).", ToolOptionKind.String),
-            new ToolOptionDefinition("wifi-auth", "Wi-Fi security", "Authentication type.", ToolOptionKind.Enum, "WPA", ["WPA", "WEP", "nopass"]),
-            new ToolOptionDefinition("wifi-hidden", "Hidden network", "Mark Wi-Fi SSID as hidden.", ToolOptionKind.Boolean, false)
+            new ToolOptionDefinition("wifi-ssid", "Wi-Fi SSID", "Network name (wifi payload type).", ToolOptionKind.String, VisibleWhenOptionKey: "payload-type", VisibleWhenOptionValue: "wifi"),
+            new ToolOptionDefinition("wifi-password", "Wi-Fi password", "Network password (wifi payload type).", ToolOptionKind.String, VisibleWhenOptionKey: "payload-type", VisibleWhenOptionValue: "wifi"),
+            new ToolOptionDefinition("wifi-auth", "Wi-Fi security", "Authentication type.", ToolOptionKind.Enum, "WPA", ["WPA", "WEP", "nopass"], Choices:
+            [
+                new("WPA", "WPA / WPA2", Details: "Recommended"),
+                new("WEP", "WEP", Details: "Legacy"),
+                new("nopass", "Open", Details: "No password")
+            ], VisibleWhenOptionKey: "payload-type", VisibleWhenOptionValue: "wifi"),
+            new ToolOptionDefinition("wifi-hidden", "Hidden network", "Mark Wi-Fi SSID as hidden.", ToolOptionKind.Boolean, false, VisibleWhenOptionKey: "payload-type", VisibleWhenOptionValue: "wifi")
         ]);
 
     public string ResolveDefaultOutputPath(

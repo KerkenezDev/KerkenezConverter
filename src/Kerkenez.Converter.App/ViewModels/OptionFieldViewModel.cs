@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Globalization;
+using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Kerkenez.Converter.Core.Abstractions;
@@ -33,6 +35,26 @@ public sealed partial class OptionFieldViewModel : ObservableObject
                 _ => definition.DefaultValue.ToString() ?? string.Empty
             };
         }
+
+        Choices = definition.Choices is { Count: > 0 }
+            ? definition.Choices
+            : AllowedValues.Select(v => new ToolOptionChoice(v, v)).ToList();
+
+        if (definition.Kind is ToolOptionKind.Enum or ToolOptionKind.Theme && Choices.Count > 0)
+        {
+            var matched = Choices.FirstOrDefault(c => string.Equals(c.Value, _textValue, StringComparison.OrdinalIgnoreCase));
+            if (matched is not null)
+            {
+                _textValue = matched.Value;
+            }
+        }
+
+        var choicesView = new ListCollectionView(Choices.ToList());
+        if (Choices.Any(c => !string.IsNullOrWhiteSpace(c.Group)))
+        {
+            choicesView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ToolOptionChoice.Group)));
+        }
+        OptionChoicesView = choicesView;
     }
 
     public ToolOptionDefinition Definition { get; }
@@ -40,7 +62,17 @@ public sealed partial class OptionFieldViewModel : ObservableObject
     public string Label => Definition.Label;
     public string Description => Definition.Description;
     public ToolOptionKind Kind => Definition.Kind;
+    public string? GroupName => Definition.Group;
+    public string? VisibleWhenOptionKey => Definition.VisibleWhenOptionKey;
+    public string? VisibleWhenOptionValue => Definition.VisibleWhenOptionValue;
     public IReadOnlyList<string> AllowedValues => Definition.AllowedValues ?? [];
+    public IReadOnlyList<ToolOptionChoice> Choices { get; }
+    public ICollectionView OptionChoicesView { get; }
+
+    public string SelectedChoiceSummary =>
+        Choices.FirstOrDefault(c => string.Equals(c.Value, TextValue, StringComparison.OrdinalIgnoreCase))?.Description ?? string.Empty;
+
+    public bool HasSelectedChoiceSummary => !string.IsNullOrWhiteSpace(SelectedChoiceSummary);
 
     public string RangeHint => (Definition.MinValue, Definition.MaxValue) switch
     {
@@ -56,12 +88,34 @@ public sealed partial class OptionFieldViewModel : ObservableObject
     [ObservableProperty]
     private bool _boolValue;
 
+    [ObservableProperty]
+    private bool _isConditionMet = true;
+
+    [ObservableProperty]
+    private bool _isGroupCollapsed;
+
+    [ObservableProperty]
+    private bool _isGroupHeaderStart;
+
+    [ObservableProperty]
+    private string _groupHeaderTitle = string.Empty;
+
+    [ObservableProperty]
+    private bool _isGroupExpanded = true;
+
+    public bool IsVisible => IsConditionMet && !IsGroupCollapsed;
+
+    partial void OnIsConditionMetChanged(bool value) => OnPropertyChanged(nameof(IsVisible));
+    partial void OnIsGroupCollapsedChanged(bool value) => OnPropertyChanged(nameof(IsVisible));
+
     partial void OnTextValueChanged(string value)
     {
         if (Kind == ToolOptionKind.Boolean && bool.TryParse(value, out var parsed) && parsed != BoolValue)
         {
             BoolValue = parsed;
         }
+        OnPropertyChanged(nameof(SelectedChoiceSummary));
+        OnPropertyChanged(nameof(HasSelectedChoiceSummary));
         _onChanged();
     }
 

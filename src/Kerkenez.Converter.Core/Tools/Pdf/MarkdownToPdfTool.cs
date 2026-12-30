@@ -39,8 +39,20 @@ public sealed class MarkdownToPdfTool : IConversionTool
         SupportedExtensions: [".md", ".markdown", ".txt"],
         Options:
         [
-            new ToolOptionDefinition("theme", "Theme preset / JSON", "Built-in preset (light, dark, sepia, github, academic), saved name, or JSON file path.", ToolOptionKind.Theme, "light", ["light", "dark", "sepia", "github", "academic"]),
-            new ToolOptionDefinition("page-size", "Page size", "PDF paper size.", ToolOptionKind.Enum, "A4", ["A4", "Letter", "Legal"]),
+            new ToolOptionDefinition("theme", "Theme preset / JSON", "Built-in preset (light, dark, sepia, github, academic), saved name, or JSON file path.", ToolOptionKind.Theme, "light", ["light", "dark", "sepia", "github", "academic"], Choices:
+            [
+                new("light", "Light", Details: "Clean white"),
+                new("dark", "Dark", Details: "Night reading"),
+                new("sepia", "Sepia", Details: "Warm paper"),
+                new("github", "GitHub", Details: "Docs style"),
+                new("academic", "Academic", Details: "Serif print")
+            ]),
+            new ToolOptionDefinition("page-size", "Page size", "PDF paper size.", ToolOptionKind.Enum, "A4", ["A4", "Letter", "Legal"], Choices:
+            [
+                new("A4", "A4", Details: "210 × 297 mm"),
+                new("Letter", "Letter", Details: "8.5 × 11 in"),
+                new("Legal", "Legal", Details: "8.5 × 14 in")
+            ]),
             new ToolOptionDefinition("margin-mm", "Margin (mm)", "Page margin in millimeters.", ToolOptionKind.Integer, 16, MinValue: 0, MaxValue: 60),
             new ToolOptionDefinition("font-family", "Body font", "CSS font-family override (optional).", ToolOptionKind.String, ""),
             new ToolOptionDefinition("font-size", "Font size (px)", "Base body font size.", ToolOptionKind.Integer, 14, MinValue: 8, MaxValue: 32),

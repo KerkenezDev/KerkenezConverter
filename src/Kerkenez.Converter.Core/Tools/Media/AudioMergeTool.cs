@@ -36,7 +36,7 @@ public sealed class AudioMergeTool : IConversionTool
         SupportedExtensions: FfmpegToolHelpers.AudioExtensions,
         Options:
         [
-            new ToolOptionDefinition("format", "Output format", "Target output format when re-encoding.", ToolOptionKind.Enum, "mp3", ["mp3", "wav", "flac", "m4a", "opus", "ogg"]),
+            new ToolOptionDefinition("format", "Output format", "Target output format when re-encoding.", ToolOptionKind.Enum, "mp3", ["mp3", "wav", "flac", "m4a", "opus", "ogg"], Choices: FfmpegToolHelpers.AudioFormatChoices),
             new ToolOptionDefinition("bitrate-kbps", "Bitrate kbps", "Target bitrate for lossy output formats.", ToolOptionKind.Integer, 192, MinValue: 32, MaxValue: 320),
             new ToolOptionDefinition("normalize", "Loudness normalize", "Apply EBU R128 loudnorm after concatenating.", ToolOptionKind.Boolean, false),
             new ToolOptionDefinition("lossless-concat", "Lossless concat copy", "Use FFmpeg concat demuxer with -c copy (inputs must share codec/sample rate).", ToolOptionKind.Boolean, false)

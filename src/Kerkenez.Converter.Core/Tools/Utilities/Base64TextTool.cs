@@ -19,7 +19,11 @@ public sealed class Base64TextTool : IConversionTool
         SupportedExtensions: [],
         Options:
         [
-            new ToolOptionDefinition("mode", "Mode", "Encode UTF-8 text or decode Base64 text.", ToolOptionKind.Enum, "encode", ["encode", "decode"]),
+            new ToolOptionDefinition("mode", "Mode", "Encode UTF-8 text or decode Base64 text.", ToolOptionKind.Enum, "encode", ["encode", "decode"], Choices:
+            [
+                new("encode", "Encode", Details: "Text → Base64"),
+                new("decode", "Decode", Details: "Base64 → Text")
+            ]),
             new ToolOptionDefinition("url-safe", "URL-safe Base64", "Use '-' and '_' without padding '='.", ToolOptionKind.Boolean, false),
             new ToolOptionDefinition("line-wrap", "Wrap lines (76 chars)", "Insert line breaks every 76 chars (standard encode only).", ToolOptionKind.Boolean, false)
         ]);

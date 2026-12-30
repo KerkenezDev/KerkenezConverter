@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
 using System.Net.Http;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -24,6 +26,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly IDialogService _dialogs;
 
     private CancellationTokenSource? _activeRunCts;
+    private CancellationTokenSource? _copyCliResetCts;
+    private CancellationTokenSource? _copyResultResetCts;
+    private int _lastPrunedFileCount;
 
     public MainWindowViewModel()
         : this(registry: null, batchRunner: null, dependencyDetector: null, cliInstaller: null, clipboard: null, dialogs: null)
@@ -111,6 +116,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private string _validationSummary = string.Empty;
 
     [ObservableProperty]
+    private bool _isDragOver;
+
+    [ObservableProperty]
+    private string _copyCliButtonText = "Copy";
+
+    [ObservableProperty]
+    private string _copyResultButtonText = "Copy";
+
+    [ObservableProperty]
+    private string? _lastOutputDirectory;
+
+    [ObservableProperty]
     private bool _isRunning;
 
     [ObservableProperty]
@@ -150,9 +167,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public bool IsTextInputTool => !IsShowingOverview && SelectedTool?.Cardinality == ToolCardinality.NoFileInput;
     public bool HasWorkspaceFiles => WorkspaceFiles.Count > 0;
     public bool HasNoWorkspaceFiles => WorkspaceFiles.Count == 0;
+    public string WorkspaceFilesSummary => WorkspaceFiles.Count == 0
+        ? string.Empty
+        : $"{WorkspaceFiles.Count} {(WorkspaceFiles.Count == 1 ? "file" : "files")} · {FileMetadataInspector.FormatBytes(WorkspaceFiles.Sum(f => f.Metadata.SizeBytes))}";
+    public bool HasLastOutputDirectory => !string.IsNullOrWhiteSpace(LastOutputDirectory);
     public bool HasValidationErrors => !string.IsNullOrEmpty(ValidationSummary);
     public bool HasQueueHistory => QueueHistory.Count > 0;
+    public string QueueHistoryBadge => QueueHistory.Count > 0 ? QueueHistory.Count.ToString() : string.Empty;
+    public bool IsQueueDrawerActive => IsDrawerOpen && SelectedDrawerTabIndex == 0;
+    public bool IsDepsDrawerActive => IsDrawerOpen && SelectedDrawerTabIndex == 1;
     public bool HasSavingsSummary => !string.IsNullOrEmpty(SavingsSummary);
+    public string BackToCategoryLabel => SelectedCategory is null ? "Back" : $"← {SelectedCategory.Title}";
+    public string InspectorSubtitle => IsShowingOverview || SelectedTool is null
+        ? "Select a tool to configure"
+        : SelectedTool.Title;
     public string ActiveHeaderTitle => IsShowingOverview
         ? SelectedCategory?.Title ?? AppTitle
         : SelectedTool?.Title ?? AppTitle;
@@ -176,9 +204,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     partial void OnSelectedToolChanged(ToolCardViewModel? value)
     {
+        PruneIncompatibleWorkspaceFiles(value);
         RebuildActiveOptions(value);
         IsThumbnailGridView = value?.Cardinality == ToolCardinality.ManyToOne;
         SavingsSummary = string.Empty;
+        LastOutputDirectory = null;
         TextOutputPreview = string.Empty;
         NotifyWorkspaceStateChanged();
         UpdateLiveCliCommandAndValidation();
@@ -198,11 +228,59 @@ public sealed partial class MainWindowViewModel : ObservableObject
     partial void OnDryRunModeChanged(bool value) => UpdateLiveCliCommandAndValidation();
     partial void OnValidationSummaryChanged(string value) => OnPropertyChanged(nameof(HasValidationErrors));
     partial void OnSavingsSummaryChanged(string value) => OnPropertyChanged(nameof(HasSavingsSummary));
+    partial void OnLastOutputDirectoryChanged(string? value) => OnPropertyChanged(nameof(HasLastOutputDirectory));
+    partial void OnIsDrawerOpenChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsQueueDrawerActive));
+        OnPropertyChanged(nameof(IsDepsDrawerActive));
+    }
+    partial void OnSelectedDrawerTabIndexChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsQueueDrawerActive));
+        OnPropertyChanged(nameof(IsDepsDrawerActive));
+    }
 
     [RelayCommand]
     private void ToggleRail()
     {
         IsRailExpanded = !IsRailExpanded;
+        if (!IsRailExpanded)
+        {
+            foreach (var cat in Categories)
+            {
+                cat.IsExpanded = false;
+            }
+        }
+        else if (SelectedCategory is not null)
+        {
+            SelectedCategory.IsExpanded = true;
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleCategoryExpand(CategoryNavViewModel? category)
+    {
+        if (category is null) return;
+        var willExpand = !category.IsExpanded;
+        if (willExpand)
+        {
+            foreach (var cat in Categories)
+            {
+                if (cat != category) cat.IsExpanded = false;
+            }
+        }
+        category.IsExpanded = willExpand;
+    }
+
+    [RelayCommand]
+    private void BackToOverview()
+    {
+        ClearToolSelection();
+        IsShowingOverview = true;
+        if (SelectedCategory is not null)
+        {
+            StatusMessage = $"Viewing {SelectedCategory.Title} ({SelectedCategory.Tools.Count} tool(s)).";
+        }
     }
 
     [RelayCommand]
@@ -210,12 +288,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         if (category is null) return;
 
+        var isSameCategoryOnOverview = IsShowingOverview && SelectedCategory == category;
+
         foreach (var cat in Categories)
         {
             cat.IsSelected = cat == category;
+            if (cat != category)
+            {
+                cat.IsExpanded = false;
+            }
         }
 
-        category.IsExpanded = !category.IsExpanded || !IsShowingOverview || SelectedCategory != category;
+        ClearToolSelection();
+        category.IsExpanded = isSameCategoryOnOverview ? !category.IsExpanded : IsRailExpanded;
         SelectedCategory = category;
         IsShowingOverview = true;
         StatusMessage = category.HasTools
@@ -234,14 +319,30 @@ public sealed partial class MainWindowViewModel : ObservableObject
             foreach (var cat in Categories)
             {
                 cat.IsSelected = cat == owningCategory;
+                if (cat != owningCategory) cat.IsExpanded = false;
             }
-            owningCategory.IsExpanded = true;
+            owningCategory.IsExpanded = IsRailExpanded;
             SelectedCategory = owningCategory;
         }
 
+        ClearToolSelection();
+        tool.IsSelected = true;
         SelectedTool = tool;
         IsShowingOverview = false;
-        StatusMessage = $"Selected {tool.Title} ({tool.CardinalityBadge}).";
+        StatusMessage = _lastPrunedFileCount > 0
+            ? $"Selected {tool.Title} ({tool.CardinalityBadge}) — removed {_lastPrunedFileCount} incompatible file(s)."
+            : $"Selected {tool.Title} ({tool.CardinalityBadge}).";
+    }
+
+    private void ClearToolSelection()
+    {
+        foreach (var cat in Categories)
+        {
+            foreach (var t in cat.Tools)
+            {
+                if (t.IsSelected) t.IsSelected = false;
+            }
+        }
     }
 
     [RelayCommand]
@@ -268,6 +369,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (!string.IsNullOrWhiteSpace(folder))
         {
             AddPaths([folder]);
+        }
+    }
+
+    [RelayCommand]
+    private void BrowseOptionFile(OptionFieldViewModel? option)
+    {
+        if (option is null) return;
+        var picked = _dialogs.PickFiles([]);
+        if (picked.Count > 0)
+        {
+            option.TextValue = picked[0];
         }
     }
 
@@ -303,6 +415,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ReindexFiles();
         OnPropertyChanged(nameof(HasWorkspaceFiles));
         OnPropertyChanged(nameof(HasNoWorkspaceFiles));
+        OnPropertyChanged(nameof(WorkspaceFilesSummary));
         UpdateLiveCliCommandAndValidation();
 
         StatusMessage = added > 0
@@ -337,8 +450,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         WorkspaceFiles.Clear();
         SavingsSummary = string.Empty;
+        LastOutputDirectory = null;
         OnPropertyChanged(nameof(HasWorkspaceFiles));
         OnPropertyChanged(nameof(HasNoWorkspaceFiles));
+        OnPropertyChanged(nameof(WorkspaceFilesSummary));
         UpdateLiveCliCommandAndValidation();
         StatusMessage = "Workspace cleared.";
     }
@@ -351,6 +466,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ReindexFiles();
         OnPropertyChanged(nameof(HasWorkspaceFiles));
         OnPropertyChanged(nameof(HasNoWorkspaceFiles));
+        OnPropertyChanged(nameof(WorkspaceFilesSummary));
         UpdateLiveCliCommandAndValidation();
     }
 
@@ -392,10 +508,90 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             _clipboard.SetText(LiveCliCommand);
             StatusMessage = "Copied kconv command to clipboard.";
+            FlashCopyButton(ref _copyCliResetCts, text => CopyCliButtonText = text);
         }
         catch (Exception ex)
         {
             StatusMessage = $"Could not copy command: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private void CopyResult()
+    {
+        if (string.IsNullOrWhiteSpace(TextOutputPreview)) return;
+        try
+        {
+            _clipboard.SetText(TextOutputPreview);
+            StatusMessage = "Copied result preview to clipboard.";
+            FlashCopyButton(ref _copyResultResetCts, text => CopyResultButtonText = text);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Could not copy result: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private void OpenLastOutputFolder()
+    {
+        if (string.IsNullOrWhiteSpace(LastOutputDirectory) || !Directory.Exists(LastOutputDirectory))
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{LastOutputDirectory}\"")
+            {
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Could not open folder: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleOptionGroup(OptionFieldViewModel? headerOption)
+    {
+        if (headerOption is null || string.IsNullOrWhiteSpace(headerOption.GroupName))
+        {
+            return;
+        }
+
+        var expand = !headerOption.IsGroupExpanded;
+        headerOption.IsGroupExpanded = expand;
+        foreach (var opt in ActiveOptions)
+        {
+            if (string.Equals(opt.GroupName, headerOption.GroupName, StringComparison.OrdinalIgnoreCase))
+            {
+                opt.IsGroupCollapsed = !expand;
+            }
+        }
+    }
+
+    private static void FlashCopyButton(ref CancellationTokenSource? ctsField, Action<string> setter)
+    {
+        ctsField?.Cancel();
+        ctsField?.Dispose();
+        var cts = new CancellationTokenSource();
+        ctsField = cts;
+        setter("Copied ✓");
+        _ = ResetCopyButtonAfterDelayAsync(cts.Token, setter);
+    }
+
+    private static async Task ResetCopyButtonAfterDelayAsync(CancellationToken token, Action<string> setter)
+    {
+        try
+        {
+            await Task.Delay(1500, token);
+            setter("Copy");
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by a newer copy action.
         }
     }
 
@@ -511,6 +707,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         QueueHistory.Clear();
         OnPropertyChanged(nameof(HasQueueHistory));
+        OnPropertyChanged(nameof(QueueHistoryBadge));
         StatusMessage = "Queue history cleared.";
     }
 
@@ -661,8 +858,30 @@ public sealed partial class MainWindowViewModel : ObservableObject
             SavingsSummary = string.Empty;
         }
 
+        LastOutputDirectory = null;
+        if (!result.DryRun && result.SucceededCount > 0)
+        {
+            var firstOut = result.Items
+                .SelectMany(i => i.OutputPaths)
+                .FirstOrDefault(p => !string.IsNullOrWhiteSpace(p));
+
+            if (!string.IsNullOrWhiteSpace(firstOut))
+            {
+                var candidateDir = Directory.Exists(firstOut) ? firstOut : Path.GetDirectoryName(firstOut);
+                if (!string.IsNullOrWhiteSpace(candidateDir) && Directory.Exists(candidateDir))
+                {
+                    LastOutputDirectory = candidateDir;
+                }
+            }
+            else if (!string.IsNullOrWhiteSpace(OutputPath) && Directory.Exists(OutputPath))
+            {
+                LastOutputDirectory = OutputPath;
+            }
+        }
+
         QueueHistory.Insert(0, new QueueHistoryEntryViewModel(DateTimeOffset.Now, tool.Title, result));
         OnPropertyChanged(nameof(HasQueueHistory));
+        OnPropertyChanged(nameof(QueueHistoryBadge));
 
         StatusMessage = result.WasCancelled
             ? "Batch cancelled."
@@ -671,14 +890,117 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 : $"{tool.Title}: completed ({result.SucceededCount} item(s)) in {result.TotalDuration.TotalMilliseconds:0} ms.";
     }
 
+    private void PruneIncompatibleWorkspaceFiles(ToolCardViewModel? tool)
+    {
+        _lastPrunedFileCount = 0;
+        if (tool is null || tool.Cardinality == ToolCardinality.NoFileInput || WorkspaceFiles.Count == 0)
+        {
+            return;
+        }
+
+        var supported = tool.Metadata.SupportedExtensions;
+        if (supported.Count == 0)
+        {
+            return;
+        }
+
+        var allowed = new HashSet<string>(supported, StringComparer.OrdinalIgnoreCase);
+        var toRemove = WorkspaceFiles.Where(f => !allowed.Contains(f.Metadata.Extension)).ToList();
+        if (toRemove.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var item in toRemove)
+        {
+            WorkspaceFiles.Remove(item);
+        }
+
+        _lastPrunedFileCount = toRemove.Count;
+        ReindexFiles();
+        OnPropertyChanged(nameof(HasWorkspaceFiles));
+        OnPropertyChanged(nameof(HasNoWorkspaceFiles));
+        OnPropertyChanged(nameof(WorkspaceFilesSummary));
+        StatusMessage = $"Removed {toRemove.Count} incompatible file(s) for {tool.Title}.";
+    }
+
     private void RebuildActiveOptions(ToolCardViewModel? tool)
     {
         ActiveOptions.Clear();
         if (tool is null) return;
 
-        foreach (var def in tool.Metadata.Options)
+        var fields = tool.Metadata.Options
+            .Select(def => new OptionFieldViewModel(def, UpdateLiveCliCommandAndValidation))
+            .ToList();
+
+        // Mark contiguous named groups (e.g. Markdown to PDF "Colors") so they render as clean collapsible sections.
+        for (var i = 0; i < fields.Count; )
         {
-            ActiveOptions.Add(new OptionFieldViewModel(def, UpdateLiveCliCommandAndValidation));
+            var groupName = fields[i].GroupName;
+            if (string.IsNullOrWhiteSpace(groupName))
+            {
+                i++;
+                continue;
+            }
+
+            var end = i + 1;
+            while (end < fields.Count && string.Equals(fields[end].GroupName, groupName, StringComparison.OrdinalIgnoreCase))
+            {
+                end++;
+            }
+
+            var count = end - i;
+            var startCollapsed = string.Equals(groupName, "Colors", StringComparison.OrdinalIgnoreCase);
+            fields[i].IsGroupHeaderStart = true;
+            fields[i].GroupHeaderTitle = string.Equals(groupName, "Colors", StringComparison.OrdinalIgnoreCase)
+                ? $"Custom Colors ({count})"
+                : $"{groupName} ({count})";
+            fields[i].IsGroupExpanded = !startCollapsed;
+
+            for (var j = i; j < end; j++)
+            {
+                fields[j].IsGroupCollapsed = startCollapsed;
+            }
+
+            i = end;
+        }
+
+        foreach (var field in fields)
+        {
+            ActiveOptions.Add(field);
+        }
+
+        UpdateOptionVisibility();
+    }
+
+    private void UpdateOptionVisibility()
+    {
+        if (ActiveOptions.Count == 0) return;
+
+        var lookup = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var opt in ActiveOptions)
+        {
+            lookup[opt.Key] = opt.TextValue ?? string.Empty;
+        }
+
+        foreach (var opt in ActiveOptions)
+        {
+            if (string.IsNullOrWhiteSpace(opt.VisibleWhenOptionKey))
+            {
+                opt.IsConditionMet = true;
+                continue;
+            }
+
+            if (!lookup.TryGetValue(opt.VisibleWhenOptionKey, out var actual))
+            {
+                opt.IsConditionMet = true;
+                continue;
+            }
+
+            var expectedTokens = (opt.VisibleWhenOptionValue ?? string.Empty)
+                .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            opt.IsConditionMet = expectedTokens.Length == 0 ||
+                expectedTokens.Contains(actual.Trim(), StringComparer.OrdinalIgnoreCase);
         }
     }
 
@@ -701,6 +1023,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
+        UpdateOptionVisibility();
         var options = CollectOptionValues();
         var errors = ToolOptionValidator.Validate(SelectedTool.Metadata.Options, options);
         ValidationSummary = errors.Count > 0 ? string.Join(" ", errors) : string.Empty;
@@ -733,6 +1056,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(IsTextInputTool));
         OnPropertyChanged(nameof(ActiveHeaderTitle));
         OnPropertyChanged(nameof(ActiveHeaderDescription));
+        OnPropertyChanged(nameof(BackToCategoryLabel));
+        OnPropertyChanged(nameof(InspectorSubtitle));
         RunBatchCommand.NotifyCanExecuteChanged();
         CancelBatchCommand.NotifyCanExecuteChanged();
     }

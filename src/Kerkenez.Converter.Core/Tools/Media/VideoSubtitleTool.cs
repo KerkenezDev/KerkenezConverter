@@ -35,10 +35,18 @@ public sealed class VideoSubtitleTool : IConversionTool
         SupportedExtensions: FfmpegToolHelpers.VideoExtensions,
         Options:
         [
-            new ToolOptionDefinition("action", "Action", "Burn external subtitles or extract embedded stream.", ToolOptionKind.Enum, "burn", ["burn", "extract"]),
-            new ToolOptionDefinition("subtitle-path", "Subtitle file", "Path to .srt or .vtt file (required for burn).", ToolOptionKind.FilePath),
-            new ToolOptionDefinition("stream-index", "Stream index", "0-based subtitle stream index (extract mode).", ToolOptionKind.Integer, 0, MinValue: 0, MaxValue: 32),
-            new ToolOptionDefinition("format", "Extract format", "Subtitle output format (extract mode).", ToolOptionKind.Enum, "srt", ["srt", "vtt"])
+            new ToolOptionDefinition("action", "Action", "Burn external subtitles or extract embedded stream.", ToolOptionKind.Enum, "burn", ["burn", "extract"], Choices:
+            [
+                new("burn", "Burn In", Details: "Hardcode to video"),
+                new("extract", "Extract", Details: "Save .srt / .vtt")
+            ]),
+            new ToolOptionDefinition("subtitle-path", "Subtitle file", "Path to .srt or .vtt file (required for burn).", ToolOptionKind.FilePath, VisibleWhenOptionKey: "action", VisibleWhenOptionValue: "burn"),
+            new ToolOptionDefinition("stream-index", "Stream index", "0-based subtitle stream index (extract mode).", ToolOptionKind.Integer, 0, MinValue: 0, MaxValue: 32, VisibleWhenOptionKey: "action", VisibleWhenOptionValue: "extract"),
+            new ToolOptionDefinition("format", "Extract format", "Subtitle output format (extract mode).", ToolOptionKind.Enum, "srt", ["srt", "vtt"], Choices:
+            [
+                new("srt", "SRT", Details: "SubRip"),
+                new("vtt", "WebVTT", Details: "Web subtitles")
+            ], VisibleWhenOptionKey: "action", VisibleWhenOptionValue: "extract")
         ],
         RequiredDependencies: ["FFmpeg"]);
 

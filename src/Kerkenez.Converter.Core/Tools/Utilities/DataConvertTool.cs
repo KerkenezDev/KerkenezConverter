@@ -19,7 +19,13 @@ public sealed class DataConvertTool : IConversionTool
         SupportedExtensions: [".csv", ".tsv", ".json", ".xlsx", ".yaml", ".yml", ".xls"],
         Options:
         [
-            new ToolOptionDefinition("format", "Target format", "Output data format.", ToolOptionKind.Enum, "json", ["csv", "json", "xlsx", "yaml"]),
+            new ToolOptionDefinition("format", "Target format", "Output data format.", ToolOptionKind.Enum, "json", ["csv", "json", "xlsx", "yaml"], Choices:
+            [
+                new("json", "JSON", Details: "Structured"),
+                new("csv", "CSV", Details: "Comma-separated"),
+                new("xlsx", "Excel (.xlsx)", Details: "Spreadsheet"),
+                new("yaml", "YAML", Details: "Human-readable")
+            ]),
             new ToolOptionDefinition("delimiter", "CSV delimiter", "Delimiter for CSV input/output (auto-tab for .tsv).", ToolOptionKind.String, ","),
             new ToolOptionDefinition("sheet", "Excel sheet", "Worksheet name or 1-based index for reading/writing .xlsx.", ToolOptionKind.String),
             new ToolOptionDefinition("pretty", "Pretty JSON", "Indent JSON output for readability.", ToolOptionKind.Boolean, true),

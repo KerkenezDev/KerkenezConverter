@@ -167,6 +167,38 @@ public sealed class OcrAndTranscriptionTests : IDisposable
     }
 
     [Fact]
+    public void WhisperRuntimeManager_ExposesCuratedGroupedModels_AndRemovesCudaBackend()
+    {
+        Assert.Equal(["cpu", "vulkan"], WhisperRuntimeManager.SupportedBackends);
+        Assert.DoesNotContain("cuda", WhisperRuntimeManager.SupportedBackends, StringComparer.OrdinalIgnoreCase);
+        Assert.Throws<ArgumentOutOfRangeException>(() => WhisperRuntimeManager.GetRuntimePackageUrl("cuda"));
+
+        Assert.Equal(
+            ["tiny", "base", "small", "large-v3-turbo", "tiny.en", "base.en", "small.en"],
+            WhisperRuntimeManager.SupportedModels);
+        Assert.DoesNotContain("medium", WhisperRuntimeManager.SupportedModels);
+        Assert.DoesNotContain("medium.en", WhisperRuntimeManager.SupportedModels);
+        Assert.DoesNotContain("large-v3", WhisperRuntimeManager.SupportedModels);
+
+        var anyLang = WhisperRuntimeManager.ModelChoices.Where(c => c.Group == "Any Language").ToList();
+        var english = WhisperRuntimeManager.ModelChoices.Where(c => c.Group == "English").ToList();
+        Assert.Equal(4, anyLang.Count);
+        Assert.Equal(3, english.Count);
+        Assert.Equal(WhisperRuntimeManager.ModelChoices.Count, anyLang.Count + english.Count);
+
+        foreach (var choice in WhisperRuntimeManager.ModelChoices)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(choice.Details));
+            Assert.Contains("RAM", choice.Details, StringComparison.OrdinalIgnoreCase);
+            Assert.False(string.IsNullOrWhiteSpace(choice.Description));
+        }
+
+        Assert.Equal(2, WhisperRuntimeManager.RuntimeChoices.Count);
+        Assert.Contains(WhisperRuntimeManager.RuntimeChoices, c => c.Value == "cpu");
+        Assert.Contains(WhisperRuntimeManager.RuntimeChoices, c => c.Value == "vulkan");
+    }
+
+    [Fact]
     public async Task WhisperRuntimeManager_DownloadsExtractsCachesAndRespectsOfflineFlag()
     {
         var nupkgBytes = BuildFakeNupkgBytes();

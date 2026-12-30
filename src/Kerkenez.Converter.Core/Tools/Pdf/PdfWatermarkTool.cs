@@ -29,8 +29,14 @@ public sealed class PdfWatermarkTool : IConversionTool
             new ToolOptionDefinition("font-size", "Font size", "Watermark font size in points.", ToolOptionKind.Integer, 48, MinValue: 8, MaxValue: 144),
             new ToolOptionDefinition("angle", "Angle (deg)", "Rotation angle for watermark text.", ToolOptionKind.Double, -45.0, MinValue: -90, MaxValue: 90),
             new ToolOptionDefinition("page-numbers", "Add page numbers", "Stamp page numbers onto each page.", ToolOptionKind.Boolean, false),
-            new ToolOptionDefinition("page-number-format", "Number format", "Use {page} and {total} placeholders.", ToolOptionKind.String, "Page {page} of {total}"),
-            new ToolOptionDefinition("page-number-position", "Number position", "Where to place page numbers.", ToolOptionKind.Enum, "bottom-center", ["bottom-center", "bottom-right", "bottom-left", "top-right"])
+            new ToolOptionDefinition("page-number-format", "Number format", "Use {page} and {total} placeholders.", ToolOptionKind.String, "Page {page} of {total}", VisibleWhenOptionKey: "page-numbers", VisibleWhenOptionValue: "true"),
+            new ToolOptionDefinition("page-number-position", "Number position", "Where to place page numbers.", ToolOptionKind.Enum, "bottom-center", ["bottom-center", "bottom-right", "bottom-left", "top-right"], Choices:
+            [
+                new("bottom-center", "Bottom Center"),
+                new("bottom-right", "Bottom Right"),
+                new("bottom-left", "Bottom Left"),
+                new("top-right", "Top Right")
+            ], VisibleWhenOptionKey: "page-numbers", VisibleWhenOptionValue: "true")
         ]);
 
     public string ResolveDefaultOutputPath(

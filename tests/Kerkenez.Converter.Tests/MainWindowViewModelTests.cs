@@ -165,6 +165,46 @@ public sealed class MainWindowViewModelTests : IDisposable
         Assert.Contains("Release not found", vm.CliInstallStatusText);
     }
 
+    [Fact]
+    public void SwitchingTools_PrunesIncompatibleFiles_AndKeepsCompatibleOnes()
+    {
+        var vm = CreateVm(out _, out _, out _);
+        var mp4 = Path.Combine(_root, "clip.mp4");
+        var png = Path.Combine(_root, "photo.png");
+        File.WriteAllBytes(mp4, [1, 2, 3]);
+        File.WriteAllBytes(png, [1, 2, 3]);
+
+        // Utilities / ZipPack accepts all extensions
+        var zipPack = vm.Categories.SelectMany(c => c.Tools).Single(t => t.Id == ZipPackTool.ToolId);
+        vm.SelectToolCommand.Execute(zipPack);
+        Assert.Equal(2, vm.AddPaths([mp4, png]));
+        Assert.Contains("2 files", vm.WorkspaceFilesSummary);
+
+        // Switching to Image Format Converter prunes .mp4 and keeps .png
+        var imgFormat = vm.Categories.SelectMany(c => c.Tools).Single(t => t.Id == "img-format");
+        vm.SelectToolCommand.Execute(imgFormat);
+        Assert.Single(vm.WorkspaceFiles);
+        Assert.Equal("photo.png", vm.WorkspaceFiles[0].FileName);
+        Assert.Contains("incompatible", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("1 file", vm.WorkspaceFilesSummary);
+    }
+
+    [Fact]
+    public void DependencyItemViewModel_CleansVerboseFfmpegBanner_AndPreservesTooltip()
+    {
+        const string raw = "ffmpeg version N-128251-g6d49514d0c-20261201 Copyright (c) 2000-2026 the FFmpeg developers";
+        var item = new DependencyItemViewModel(new DependencyStatus(
+            DependencyKind.Ffmpeg,
+            "FFmpeg",
+            DependencyAvailability.Available,
+            @"C:\ffmpeg\ffmpeg.exe",
+            raw));
+
+        Assert.Equal("N-128251-g6d49514d0c-20261201", item.VersionDisplay);
+        Assert.Equal(raw, item.VersionTooltip);
+        Assert.Equal("—", item.NotesDisplay);
+    }
+
     private MainWindowViewModel CreateVm(
         out FakeClipboard clipboard,
         out FakeDetector detector,

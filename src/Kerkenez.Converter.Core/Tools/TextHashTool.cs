@@ -25,7 +25,13 @@ public sealed class TextHashTool : IConversionTool
                 Description: "Cryptographic hash algorithm.",
                 Kind: ToolOptionKind.Enum,
                 DefaultValue: "sha256",
-                AllowedValues: ["sha256", "sha512", "md5"]),
+                AllowedValues: ["sha256", "sha512", "md5"],
+                Choices:
+                [
+                    new("sha256", "SHA-256", Details: "Recommended"),
+                    new("sha512", "SHA-512", Details: "512-bit"),
+                    new("md5", "MD5", Details: "Legacy checksum")
+                ]),
             new ToolOptionDefinition(
                 Key: "uppercase",
                 Label: "Uppercase hex",

@@ -20,7 +20,13 @@ public sealed class FileHashTool : IConversionTool
         SupportedExtensions: [],
         Options:
         [
-            new ToolOptionDefinition("algorithm", "Algorithm", "Cryptographic hash algorithm.", ToolOptionKind.Enum, "sha256", ["sha256", "sha512", "sha1", "md5"]),
+            new ToolOptionDefinition("algorithm", "Algorithm", "Cryptographic hash algorithm.", ToolOptionKind.Enum, "sha256", ["sha256", "sha512", "sha1", "md5"], Choices:
+            [
+                new("sha256", "SHA-256", Details: "Recommended"),
+                new("sha512", "SHA-512", Details: "512-bit"),
+                new("sha1", "SHA-1", Details: "Legacy"),
+                new("md5", "MD5", Details: "Legacy checksum")
+            ]),
             new ToolOptionDefinition("uppercase", "Uppercase hex", "Format digest using uppercase hex characters.", ToolOptionKind.Boolean, false),
             new ToolOptionDefinition("expected", "Expected hash", "Optional expected hex digest to verify against.", ToolOptionKind.String),
             new ToolOptionDefinition("write-file", "Write checksum file", "Write '<digest>  <filename>' to the output path.", ToolOptionKind.Boolean, false)

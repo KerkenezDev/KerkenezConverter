@@ -19,7 +19,7 @@ public sealed class PdfToImagesTool : IConversionTool
         SupportedExtensions: [".pdf"],
         Options:
         [
-            new ToolOptionDefinition("format", "Format", "Output image format.", ToolOptionKind.Enum, "png", ["png", "jpg", "webp"]),
+            new ToolOptionDefinition("format", "Format", "Output image format.", ToolOptionKind.Enum, "png", ["png", "jpg", "webp"], Choices: ImageToolHelpers.SimpleImageFormatChoices),
             new ToolOptionDefinition("dpi", "DPI", "Rendering resolution.", ToolOptionKind.Integer, 150, MinValue: 72, MaxValue: 600),
             new ToolOptionDefinition("quality", "Quality", "Encoding quality for JPG/WebP (1–100).", ToolOptionKind.Integer, 90, MinValue: 1, MaxValue: 100),
             new ToolOptionDefinition("pages", "Page range", "Optional page range (e.g. 1-3,7). Empty = all.", ToolOptionKind.String, "")

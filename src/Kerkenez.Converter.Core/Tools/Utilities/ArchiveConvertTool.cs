@@ -22,7 +22,13 @@ public sealed class ArchiveConvertTool : IConversionTool
         SupportedExtensions: ArchiveExtractTool.ArchiveExtensions,
         Options:
         [
-            new ToolOptionDefinition("compression", "Compression level", "ZIP compression preset.", ToolOptionKind.Enum, "optimal", ["optimal", "fastest", "smallest", "none"]),
+            new ToolOptionDefinition("compression", "Compression level", "ZIP compression preset.", ToolOptionKind.Enum, "optimal", ["optimal", "fastest", "smallest", "none"], Choices:
+            [
+                new("optimal", "Optimal", Details: "Balanced"),
+                new("fastest", "Fastest", Details: "Quick pack"),
+                new("smallest", "Smallest", Details: "Max deflate"),
+                new("none", "Store (None)", Details: "No compression")
+            ]),
             new ToolOptionDefinition("password", "Password", "Optional password for encrypted input archives.", ToolOptionKind.String)
         ]);
 

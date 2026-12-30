@@ -31,7 +31,7 @@ Kerkenez Converter (`KerkenezConverter.exe` and `kconv.exe`) is licensed under t
 - **`Docnet.Core` (`2.6.0`)** — MIT License wrapper bundling **PDFium** (Apache-2.0 / BSD-3-Clause) — used by `src/Kerkenez.Converter.Core` (avoids redundant `SkiaSharp` binaries)
 - **`PdfPig` (`0.1.16`)** — Apache-2.0 License — used by `src/Kerkenez.Converter.Core`
 - **`Markdig` (`1.8.0`)** — BSD-2-Clause License — used by `src/Kerkenez.Converter.Core`
-- **`Whisper.net` (`1.9.6`)** — MIT License — managed bindings only; native `Whisper.net.Runtime` (CPU/Vulkan/CUDA) binaries and GGML models are **not** bundled and are downloaded on-demand to `%LOCALAPPDATA%\Kerkenez\Converter\`
+- **`Whisper.net` (`1.9.6`)** — MIT License — managed bindings only; native `Whisper.net.Runtime` (CPU/Vulkan) binaries and GGML models are **not** bundled and are downloaded on-demand to `%LOCALAPPDATA%\Kerkenez\Converter\`
 - **`CsvHelper` (`34.1.0`)** — MS-PL OR Apache-2.0 License (used under Apache-2.0) — used by `src/Kerkenez.Converter.Core`
 - **`DocumentFormat.OpenXml` (`3.5.1`)** & **`DocumentFormat.OpenXml.Framework` (`3.5.1`)** & **`System.IO.Packaging` (`10.0.2`)** — MIT License — used by `src/Kerkenez.Converter.Core` for `.xlsx` read/write (chosen over `ClosedXML`, which transitively pulls `SixLabors.Fonts`)
 - **`YamlDotNet` (`18.1.2`)** — MIT License — used by `src/Kerkenez.Converter.Core`

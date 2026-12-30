@@ -45,12 +45,16 @@ public sealed class OcrPdfTool : IConversionTool
         SupportedExtensions: [".pdf"],
         Options:
         [
-            new ToolOptionDefinition("engine", "OCR engine", "Native WinRT OCR (zero setup) or external ocrmypdf CLI.", ToolOptionKind.Enum, "winrt", ["winrt", "ocrmypdf"]),
+            new ToolOptionDefinition("engine", "OCR engine", "Native WinRT OCR (zero setup) or external ocrmypdf CLI.", ToolOptionKind.Enum, "winrt", ["winrt", "ocrmypdf"], Choices:
+            [
+                new("winrt", "Windows OCR", Details: "Built-in · No setup"),
+                new("ocrmypdf", "OCRmyPDF", Details: "External CLI · Deskew")
+            ]),
             new ToolOptionDefinition("language", "Language", "BCP-47 tag for WinRT (e.g. en-US, tr-TR) or Tesseract code for ocrmypdf (e.g. tur+eng).", ToolOptionKind.String, ""),
-            new ToolOptionDefinition("dpi", "OCR DPI", "Page rasterization DPI for WinRT OCR.", ToolOptionKind.Integer, 200, MinValue: 100, MaxValue: 400),
+            new ToolOptionDefinition("dpi", "OCR DPI", "Page rasterization DPI for WinRT OCR.", ToolOptionKind.Integer, 200, MinValue: 100, MaxValue: 400, VisibleWhenOptionKey: "engine", VisibleWhenOptionValue: "winrt"),
             new ToolOptionDefinition("pages", "Page range", "Optional page range (e.g. 1-3,7). Empty = all.", ToolOptionKind.String, ""),
-            new ToolOptionDefinition("deskew", "Deskew (ocrmypdf)", "Straighten skewed scans when using ocrmypdf.", ToolOptionKind.Boolean, false),
-            new ToolOptionDefinition("clean", "Clean (ocrmypdf)", "Clean scan artifacts when using ocrmypdf.", ToolOptionKind.Boolean, false),
+            new ToolOptionDefinition("deskew", "Deskew (ocrmypdf)", "Straighten skewed scans when using ocrmypdf.", ToolOptionKind.Boolean, false, VisibleWhenOptionKey: "engine", VisibleWhenOptionValue: "ocrmypdf"),
+            new ToolOptionDefinition("clean", "Clean (ocrmypdf)", "Clean scan artifacts when using ocrmypdf.", ToolOptionKind.Boolean, false, VisibleWhenOptionKey: "engine", VisibleWhenOptionValue: "ocrmypdf"),
             new ToolOptionDefinition("also-export-txt", "Also save sidecar .txt", "Write extracted plain text next to the searchable PDF.", ToolOptionKind.Boolean, false)
         ],
         RequiredDependencies: ["Windows OCR"]);

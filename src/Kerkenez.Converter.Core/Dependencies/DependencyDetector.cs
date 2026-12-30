@@ -282,6 +282,11 @@ public sealed class DependencyDetector(
         }
 
         var version = _env.GetFileVersion(resolved);
+        if (!string.IsNullOrWhiteSpace(version))
+        {
+            var plusIdx = version.IndexOf('+');
+            if (plusIdx > 0) version = version[..plusIdx];
+        }
         var availability = DependencyAvailability.Available;
         string? details = null;
         string? hint = null;

@@ -41,7 +41,7 @@ public sealed class AudioExtendTool : IConversionTool
         [
             new ToolOptionDefinition("duration", "Target duration", "Total target duration (e.g. 00:05:00 or 30). Takes precedence over loops.", ToolOptionKind.String),
             new ToolOptionDefinition("loops", "Total plays (loops)", "Repeat count when duration is not specified (2+).", ToolOptionKind.Integer, 0, MinValue: 0, MaxValue: 1000),
-            new ToolOptionDefinition("format", "Output format", "Keep original container/codec or transcode.", ToolOptionKind.Enum, "keep", ["keep", "mp3", "wav", "flac", "m4a", "opus", "ogg"]),
+            new ToolOptionDefinition("format", "Output format", "Keep original container/codec or transcode.", ToolOptionKind.Enum, "keep", ["keep", "mp3", "wav", "flac", "m4a", "opus", "ogg"], Choices: FfmpegToolHelpers.AudioFormatWithKeepChoices),
             new ToolOptionDefinition("bitrate-kbps", "Bitrate kbps", "Target bitrate when encoding lossy audio.", ToolOptionKind.Integer, 192, MinValue: 32, MaxValue: 320),
             new ToolOptionDefinition("fade-out-seconds", "Fade-out (s)", "Optional fade-out length at the end of the extended track.", ToolOptionKind.Double, 0.0, MinValue: 0.0, MaxValue: 30.0)
         ],

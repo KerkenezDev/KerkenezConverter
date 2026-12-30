@@ -25,7 +25,12 @@ public sealed class ImageStitchTool : IConversionTool
                 Description: "Stack images vertically or place side-by-side horizontally.",
                 Kind: ToolOptionKind.Enum,
                 DefaultValue: "vertical",
-                AllowedValues: ["vertical", "horizontal"]),
+                AllowedValues: ["vertical", "horizontal"],
+                Choices:
+                [
+                    new("vertical", "Vertical", Details: "Top to bottom"),
+                    new("horizontal", "Horizontal", Details: "Left to right")
+                ]),
             new ToolOptionDefinition(
                 Key: "gap",
                 Label: "Gap (px)",
@@ -46,14 +51,22 @@ public sealed class ImageStitchTool : IConversionTool
                 Description: "How smaller images align along the cross axis.",
                 Kind: ToolOptionKind.Enum,
                 DefaultValue: "center",
-                AllowedValues: ["center", "start", "end", "stretch"]),
+                AllowedValues: ["center", "start", "end", "stretch"],
+                Choices:
+                [
+                    new("center", "Center"),
+                    new("start", "Start", Details: "Left / Top"),
+                    new("end", "End", Details: "Right / Bottom"),
+                    new("stretch", "Stretch", Details: "Match size")
+                ]),
             new ToolOptionDefinition(
                 Key: "format",
                 Label: "Output format",
                 Description: "Format of the stitched image.",
                 Kind: ToolOptionKind.Enum,
                 DefaultValue: "png",
-                AllowedValues: ["png", "jpg", "webp"]),
+                AllowedValues: ["png", "jpg", "webp"],
+                Choices: ImageToolHelpers.SimpleImageFormatChoices),
             new ToolOptionDefinition(
                 Key: "quality",
                 Label: "Quality",

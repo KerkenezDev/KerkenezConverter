@@ -24,6 +24,83 @@ internal static partial class FfmpegToolHelpers
         ".mp3", ".wav", ".flac", ".m4a", ".aac", ".ogg", ".opus", ".wma"
     ];
 
+    public static readonly IReadOnlyList<ToolOptionChoice> CompressionPresetChoices =
+    [
+        new("discord-10mb", "Discord", Details: "10 MB"),
+        new("whatsapp-16mb", "WhatsApp", Details: "16 MB"),
+        new("email-25mb", "Email", Details: "25 MB"),
+        new("custom", "Custom Size", Details: "Use Target MB")
+    ];
+
+    public static readonly IReadOnlyList<ToolOptionChoice> VideoCompressEncoderChoices =
+    [
+        new("libx264", "H.264 (CPU)", Details: "Universal · 2-pass"),
+        new("h264_nvenc", "H.264 (NVIDIA)", Details: "NVENC GPU · Fast"),
+        new("libx265", "H.265 / HEVC", Details: "Smaller · 2-pass")
+    ];
+
+    public static readonly IReadOnlyList<ToolOptionChoice> VideoContainerChoices =
+    [
+        new("mp4", "MP4", Details: "Best compatibility"),
+        new("mkv", "MKV", Details: "Multi-track"),
+        new("webm", "WebM", Details: "Web / VP9"),
+        new("mov", "MOV", Details: "QuickTime")
+    ];
+
+    public static readonly IReadOnlyList<ToolOptionChoice> VideoEncoderChoices =
+    [
+        new("auto", "Auto", Details: "Match container"),
+        new("libx264", "H.264 (CPU)", Details: "Universal"),
+        new("libx265", "H.265 / HEVC", Details: "Smaller"),
+        new("libvpx-vp9", "VP9", Details: "WebM"),
+        new("h264_nvenc", "H.264 (NVIDIA)", Details: "NVENC GPU")
+    ];
+
+    public static readonly IReadOnlyList<ToolOptionChoice> LossyAudioFormatChoices =
+    [
+        new("mp3", "MP3", Details: "Universal"),
+        new("opus", "Opus", Details: "Best small size"),
+        new("m4a", "M4A (AAC)", Details: "Apple / Web"),
+        new("ogg", "OGG Vorbis", Details: "Open lossy")
+    ];
+
+    public static readonly IReadOnlyList<ToolOptionChoice> AudioFormatChoices =
+    [
+        new("mp3", "MP3", Group: "Lossy", Details: "Universal"),
+        new("m4a", "M4A (AAC)", Group: "Lossy", Details: "Apple / Web"),
+        new("opus", "Opus", Group: "Lossy", Details: "Best small size"),
+        new("ogg", "OGG Vorbis", Group: "Lossy", Details: "Open lossy"),
+        new("wav", "WAV (PCM)", Group: "Lossless", Details: "Uncompressed"),
+        new("flac", "FLAC", Group: "Lossless", Details: "Lossless compressed")
+    ];
+
+    public static readonly IReadOnlyList<ToolOptionChoice> AudioFormatWithKeepChoices =
+    [
+        new("keep", "Keep Original", Group: "Original", Details: "No re-encode"),
+        new("mp3", "MP3", Group: "Lossy", Details: "Universal"),
+        new("m4a", "M4A (AAC)", Group: "Lossy", Details: "Apple / Web"),
+        new("opus", "Opus", Group: "Lossy", Details: "Best small size"),
+        new("ogg", "OGG Vorbis", Group: "Lossy", Details: "Open lossy"),
+        new("wav", "WAV (PCM)", Group: "Lossless", Details: "Uncompressed"),
+        new("flac", "FLAC", Group: "Lossless", Details: "Lossless compressed")
+    ];
+
+    public static readonly IReadOnlyList<ToolOptionChoice> VideoExtractAudioFormatChoices =
+    [
+        new("mp3", "MP3", Group: "Lossy", Details: "Universal"),
+        new("m4a", "M4A (AAC)", Group: "Lossy", Details: "Apple / Web"),
+        new("opus", "Opus", Group: "Lossy", Details: "Best small size"),
+        new("wav", "WAV (PCM)", Group: "Lossless", Details: "Uncompressed"),
+        new("flac", "FLAC", Group: "Lossless", Details: "Lossless compressed")
+    ];
+
+    public static readonly IReadOnlyList<ToolOptionChoice> AudioChannelChoices =
+    [
+        new("keep", "Keep Original", Details: "Unchanged"),
+        new("mono", "Mono", Details: "1 ch · Speech"),
+        new("stereo", "Stereo", Details: "2 ch")
+    ];
+
     [GeneratedRegex(@"time=(\d+):(\d{2}):(\d{2}(?:\.\d+)?)")]
     private static partial Regex FfmpegTimeRegex();
 

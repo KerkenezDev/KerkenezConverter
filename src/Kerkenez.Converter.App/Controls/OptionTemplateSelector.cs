@@ -12,6 +12,7 @@ public sealed class OptionTemplateSelector : DataTemplateSelector
     public DataTemplate? ColorTemplate { get; set; }
     public DataTemplate? MultilineTemplate { get; set; }
     public DataTemplate? NumericTemplate { get; set; }
+    public DataTemplate? FilePathTemplate { get; set; }
     public DataTemplate? TextTemplate { get; set; }
 
     public override DataTemplate? SelectTemplate(object? item, DependencyObject container)
@@ -28,6 +29,7 @@ public sealed class OptionTemplateSelector : DataTemplateSelector
             ToolOptionKind.Color => ColorTemplate ?? TextTemplate,
             ToolOptionKind.MultilineText => MultilineTemplate ?? TextTemplate,
             ToolOptionKind.Integer or ToolOptionKind.Double => NumericTemplate ?? TextTemplate,
+            ToolOptionKind.FilePath => FilePathTemplate ?? TextTemplate,
             _ => TextTemplate
         };
     }

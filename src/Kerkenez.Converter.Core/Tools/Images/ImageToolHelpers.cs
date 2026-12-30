@@ -1,4 +1,5 @@
 using ImageMagick;
+using Kerkenez.Converter.Core.Abstractions;
 
 namespace Kerkenez.Converter.Core.Tools.Images;
 
@@ -13,6 +14,33 @@ internal static class ImageToolHelpers
     public static readonly string[] OutputFormatValues =
     [
         "png", "jpg", "webp", "avif", "heic", "bmp", "tiff", "gif"
+    ];
+
+    public static readonly IReadOnlyList<ToolOptionChoice> OutputFormatChoices =
+    [
+        new("webp", "WebP", Group: "Modern Web", Details: "Small · Alpha"),
+        new("avif", "AVIF", Group: "Modern Web", Details: "Smallest · Alpha"),
+        new("heic", "HEIC", Group: "Modern Web", Details: "Apple · Alpha"),
+        new("png", "PNG", Group: "Standard", Details: "Lossless · Alpha"),
+        new("jpg", "JPG", Group: "Standard", Details: "Photo · No alpha"),
+        new("gif", "GIF", Group: "Standard", Details: "256 colors"),
+        new("bmp", "BMP", Group: "Standard", Details: "Uncompressed"),
+        new("tiff", "TIFF", Group: "Standard", Details: "Print / Archive")
+    ];
+
+    public static readonly IReadOnlyList<ToolOptionChoice> LossyCompressFormatChoices =
+    [
+        new("auto", "Auto", Details: "Keep format"),
+        new("jpg", "JPG", Details: "Photo"),
+        new("webp", "WebP", Details: "Modern web"),
+        new("avif", "AVIF", Details: "Smallest")
+    ];
+
+    public static readonly IReadOnlyList<ToolOptionChoice> SimpleImageFormatChoices =
+    [
+        new("png", "PNG", Details: "Lossless"),
+        new("jpg", "JPG", Details: "Smaller"),
+        new("webp", "WebP", Details: "Modern")
     ];
 
     public static (MagickFormat Format, string Extension, bool SupportsAlpha) ResolveFormat(string formatName) =>

@@ -24,7 +24,14 @@ public sealed class ImageResizeTool : IConversionTool
                 Description: "How target dimensions are calculated.",
                 Kind: ToolOptionKind.Enum,
                 DefaultValue: "max-edge",
-                AllowedValues: ["max-edge", "dimensions", "percent", "crop-aspect"]),
+                AllowedValues: ["max-edge", "dimensions", "percent", "crop-aspect"],
+                Choices:
+                [
+                    new("max-edge", "Max Edge", Details: "Fit longest side"),
+                    new("dimensions", "Exact Dimensions", Details: "Width × Height"),
+                    new("percent", "Percentage", Details: "Scale ratio"),
+                    new("crop-aspect", "Crop to Aspect", Details: "Center crop")
+                ]),
             new ToolOptionDefinition(
                 Key: "width",
                 Label: "Width / Max edge (px)",
@@ -32,7 +39,9 @@ public sealed class ImageResizeTool : IConversionTool
                 Kind: ToolOptionKind.Integer,
                 DefaultValue: 1920,
                 MinValue: 0,
-                MaxValue: 32768),
+                MaxValue: 32768,
+                VisibleWhenOptionKey: "mode",
+                VisibleWhenOptionValue: "max-edge|dimensions"),
             new ToolOptionDefinition(
                 Key: "height",
                 Label: "Height (px)",
@@ -40,7 +49,9 @@ public sealed class ImageResizeTool : IConversionTool
                 Kind: ToolOptionKind.Integer,
                 DefaultValue: 1080,
                 MinValue: 0,
-                MaxValue: 32768),
+                MaxValue: 32768,
+                VisibleWhenOptionKey: "mode",
+                VisibleWhenOptionValue: "dimensions"),
             new ToolOptionDefinition(
                 Key: "percent",
                 Label: "Scale (%)",
@@ -48,14 +59,27 @@ public sealed class ImageResizeTool : IConversionTool
                 Kind: ToolOptionKind.Double,
                 DefaultValue: 50.0,
                 MinValue: 1,
-                MaxValue: 1000),
+                MaxValue: 1000,
+                VisibleWhenOptionKey: "mode",
+                VisibleWhenOptionValue: "percent"),
             new ToolOptionDefinition(
                 Key: "aspect",
                 Label: "Aspect ratio",
                 Description: "Target center-crop aspect ratio for crop-aspect mode.",
                 Kind: ToolOptionKind.Enum,
                 DefaultValue: "16:9",
-                AllowedValues: ["1:1", "4:3", "3:2", "16:9", "9:16", "4:5"]),
+                AllowedValues: ["1:1", "4:3", "3:2", "16:9", "9:16", "4:5"],
+                Choices:
+                [
+                    new("1:1", "1:1", Details: "Square"),
+                    new("4:3", "4:3", Details: "Classic"),
+                    new("3:2", "3:2", Details: "DSLR photo"),
+                    new("16:9", "16:9", Details: "Widescreen"),
+                    new("9:16", "9:16", Details: "Vertical / Story"),
+                    new("4:5", "4:5", Details: "Portrait post")
+                ],
+                VisibleWhenOptionKey: "mode",
+                VisibleWhenOptionValue: "crop-aspect"),
             new ToolOptionDefinition(
                 Key: "upscale",
                 Label: "Allow upscaling",

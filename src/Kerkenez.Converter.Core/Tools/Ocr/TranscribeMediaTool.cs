@@ -54,14 +54,26 @@ public sealed class TranscribeMediaTool : IConversionTool
         SupportedExtensions: MediaExtensions,
         Options:
         [
-            new ToolOptionDefinition("engine", "Engine", "Transcription backend.", ToolOptionKind.Enum, "auto", ["auto", "whisper-net", "faster-whisper", "whisper-cli"]),
-            new ToolOptionDefinition("model", "Model", "Whisper GGML model size.", ToolOptionKind.Enum, "base", WhisperRuntimeManager.SupportedModels),
-            new ToolOptionDefinition("runtime", "Acceleration", "Native Whisper.net runtime pack (downloaded on-demand).", ToolOptionKind.Enum, "cpu", WhisperRuntimeManager.SupportedBackends),
+            new ToolOptionDefinition("engine", "Engine", "Transcription backend.", ToolOptionKind.Enum, "auto", ["auto", "whisper-net", "faster-whisper", "whisper-cli"], Choices:
+            [
+                new("auto", "Auto", Details: "Best available"),
+                new("whisper-net", "Whisper.net", Details: "Built-in"),
+                new("faster-whisper", "faster-whisper", Details: "External CLI"),
+                new("whisper-cli", "whisper-cli", Details: "External CLI")
+            ]),
+            new ToolOptionDefinition("model", "Model", "Choose a Whisper GGML model (downloaded on-demand).", ToolOptionKind.Enum, "base", WhisperRuntimeManager.SupportedModels, Choices: WhisperRuntimeManager.ModelChoices),
+            new ToolOptionDefinition("runtime", "Acceleration", "Native Whisper.net runtime pack (CPU or Vulkan GPU).", ToolOptionKind.Enum, "cpu", WhisperRuntimeManager.SupportedBackends, Choices: WhisperRuntimeManager.RuntimeChoices, VisibleWhenOptionKey: "engine", VisibleWhenOptionValue: "auto|whisper-net"),
             new ToolOptionDefinition("language", "Language", "ISO code (e.g. en, tr) or auto.", ToolOptionKind.String, "auto"),
-            new ToolOptionDefinition("format", "Output format", "Transcript export format.", ToolOptionKind.Enum, "srt", ["srt", "vtt", "txt", "md"]),
+            new ToolOptionDefinition("format", "Output format", "Transcript export format.", ToolOptionKind.Enum, "srt", ["srt", "vtt", "txt", "md"], Choices:
+            [
+                new("srt", "SRT", Details: "SubRip subtitles"),
+                new("vtt", "WebVTT", Details: "Web subtitles"),
+                new("txt", "Plain Text", Details: ".txt transcript"),
+                new("md", "Markdown", Details: ".md document")
+            ]),
             new ToolOptionDefinition("timestamps", "Include timestamps", "Include timestamps in .txt / .md exports.", ToolOptionKind.Boolean, true),
             new ToolOptionDefinition("vad", "Enable VAD filter", "Filter silent/non-speech spans.", ToolOptionKind.Boolean, true),
-            new ToolOptionDefinition("auto-download", "Auto-download model/runtime", "Download missing Whisper GGML model and runtime pack on-demand.", ToolOptionKind.Boolean, true)
+            new ToolOptionDefinition("auto-download", "Auto-download model/runtime", "Download missing Whisper GGML model and runtime pack on-demand.", ToolOptionKind.Boolean, true, VisibleWhenOptionKey: "engine", VisibleWhenOptionValue: "auto|whisper-net")
         ],
         RequiredDependencies: ["FFmpeg (for non-16kHz-WAV inputs)"]);
 

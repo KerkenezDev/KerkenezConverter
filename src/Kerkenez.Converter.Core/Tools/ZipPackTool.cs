@@ -24,7 +24,14 @@ public sealed class ZipPackTool : IConversionTool
                 Description: "ZIP deflate compression preset.",
                 Kind: ToolOptionKind.Enum,
                 DefaultValue: "optimal",
-                AllowedValues: ["optimal", "fastest", "smallest", "none"])
+                AllowedValues: ["optimal", "fastest", "smallest", "none"],
+                Choices:
+                [
+                    new("optimal", "Optimal", Details: "Balanced"),
+                    new("fastest", "Fastest", Details: "Quick pack"),
+                    new("smallest", "Smallest", Details: "Max deflate"),
+                    new("none", "Store (None)", Details: "No compression")
+                ])
         ]);
 
     public string ResolveDefaultOutputPath(

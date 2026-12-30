@@ -42,7 +42,12 @@ public sealed class OfficeToPdfTool : IConversionTool
         SupportedExtensions: [".pptx", ".ppt", ".docx", ".doc", ".xlsx", ".xls"],
         Options:
         [
-            new ToolOptionDefinition("engine", "Engine", "Prefer Office COM, LibreOffice, or auto-detect.", ToolOptionKind.Enum, "auto", ["auto", "office-com", "libreoffice"]),
+            new ToolOptionDefinition("engine", "Engine", "Prefer Office COM, LibreOffice, or auto-detect.", ToolOptionKind.Enum, "auto", ["auto", "office-com", "libreoffice"], Choices:
+            [
+                new("auto", "Auto", Details: "Best available"),
+                new("office-com", "Microsoft Office", Details: "COM automation"),
+                new("libreoffice", "LibreOffice", Details: "Headless CLI")
+            ]),
             new ToolOptionDefinition("timeout-sec", "Timeout (sec)", "Hard timeout for Office COM / LibreOffice conversion.", ToolOptionKind.Integer, 120, MinValue: 10, MaxValue: 600)
         ],
         RequiredDependencies: ["Microsoft Office COM or LibreOffice"]);

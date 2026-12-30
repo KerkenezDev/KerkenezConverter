@@ -26,7 +26,11 @@ public sealed class OcrImageTool(IWindowsOcrService ocrService) : IConversionToo
         Options:
         [
             new ToolOptionDefinition("language", "Language tag", "Optional BCP-47 language tag (e.g. en-US, tr-TR). Empty = auto.", ToolOptionKind.String, ""),
-            new ToolOptionDefinition("format", "Output format", "Export recognized text as plain text or Markdown.", ToolOptionKind.Enum, "txt", ["txt", "md"])
+            new ToolOptionDefinition("format", "Output format", "Export recognized text as plain text or Markdown.", ToolOptionKind.Enum, "txt", ["txt", "md"], Choices:
+            [
+                new("txt", "Plain Text", Details: ".txt"),
+                new("md", "Markdown", Details: ".md")
+            ])
         ],
         RequiredDependencies: ["Windows OCR"]);
 

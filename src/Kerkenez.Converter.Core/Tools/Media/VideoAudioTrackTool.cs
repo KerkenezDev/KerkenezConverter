@@ -35,11 +35,16 @@ public sealed class VideoAudioTrackTool : IConversionTool
         SupportedExtensions: FfmpegToolHelpers.VideoExtensions,
         Options:
         [
-            new ToolOptionDefinition("action", "Action", "Operation on the video's audio track.", ToolOptionKind.Enum, "extract", ["extract", "mute", "replace"]),
-            new ToolOptionDefinition("format", "Audio format", "Output audio format for extract mode.", ToolOptionKind.Enum, "mp3", ["mp3", "wav", "flac", "m4a", "opus"]),
-            new ToolOptionDefinition("bitrate-kbps", "Bitrate kbps", "Target audio bitrate for lossy extract/replace.", ToolOptionKind.Integer, 192, MinValue: 32, MaxValue: 320),
-            new ToolOptionDefinition("replace-audio-path", "Replacement audio file", "Audio file to mux in when action is replace.", ToolOptionKind.FilePath),
-            new ToolOptionDefinition("shortest", "Trim to shortest", "Stop output when the shorter stream ends (replace mode).", ToolOptionKind.Boolean, true)
+            new ToolOptionDefinition("action", "Action", "Operation on the video's audio track.", ToolOptionKind.Enum, "extract", ["extract", "mute", "replace"], Choices:
+            [
+                new("extract", "Extract Audio", Details: "Save track"),
+                new("mute", "Mute Video", Details: "Lossless strip"),
+                new("replace", "Replace Audio", Details: "Mux new file")
+            ]),
+            new ToolOptionDefinition("format", "Audio format", "Output audio format for extract mode.", ToolOptionKind.Enum, "mp3", ["mp3", "wav", "flac", "m4a", "opus"], Choices: FfmpegToolHelpers.VideoExtractAudioFormatChoices, VisibleWhenOptionKey: "action", VisibleWhenOptionValue: "extract"),
+            new ToolOptionDefinition("bitrate-kbps", "Bitrate kbps", "Target audio bitrate for lossy extract/replace.", ToolOptionKind.Integer, 192, MinValue: 32, MaxValue: 320, VisibleWhenOptionKey: "action", VisibleWhenOptionValue: "extract|replace"),
+            new ToolOptionDefinition("replace-audio-path", "Replacement audio file", "Audio file to mux in when action is replace.", ToolOptionKind.FilePath, VisibleWhenOptionKey: "action", VisibleWhenOptionValue: "replace"),
+            new ToolOptionDefinition("shortest", "Trim to shortest", "Stop output when the shorter stream ends (replace mode).", ToolOptionKind.Boolean, true, VisibleWhenOptionKey: "action", VisibleWhenOptionValue: "replace")
         ],
         RequiredDependencies: ["FFmpeg"]);
 

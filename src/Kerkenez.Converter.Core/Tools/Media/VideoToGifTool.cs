@@ -35,7 +35,11 @@ public sealed class VideoToGifTool : IConversionTool
         SupportedExtensions: FfmpegToolHelpers.VideoExtensions,
         Options:
         [
-            new ToolOptionDefinition("format", "Output format", "Animated output format.", ToolOptionKind.Enum, "gif", ["gif", "webp"]),
+            new ToolOptionDefinition("format", "Output format", "Animated output format.", ToolOptionKind.Enum, "gif", ["gif", "webp"], Choices:
+            [
+                new("gif", "GIF", Details: "2-pass palette"),
+                new("webp", "Animated WebP", Details: "Smaller · True color")
+            ]),
             new ToolOptionDefinition("fps", "FPS", "Frames per second.", ToolOptionKind.Integer, 12, MinValue: 1, MaxValue: 30),
             new ToolOptionDefinition("width", "Width", "Output width in pixels (aspect ratio preserved).", ToolOptionKind.Integer, 480, MinValue: 120, MaxValue: 1920),
             new ToolOptionDefinition("start", "Start time", "Optional start timestamp.", ToolOptionKind.String),

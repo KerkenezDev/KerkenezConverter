@@ -24,7 +24,8 @@ public sealed class ImageFormatTool : IConversionTool
                 Description: "Output image format.",
                 Kind: ToolOptionKind.Enum,
                 DefaultValue: "webp",
-                AllowedValues: ImageToolHelpers.OutputFormatValues),
+                AllowedValues: ImageToolHelpers.OutputFormatValues,
+                Choices: ImageToolHelpers.OutputFormatChoices),
             new ToolOptionDefinition(
                 Key: "quality",
                 Label: "Quality",

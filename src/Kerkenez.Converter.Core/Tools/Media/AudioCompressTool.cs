@@ -39,9 +39,9 @@ public sealed class AudioCompressTool : IConversionTool
         SupportedExtensions: FfmpegToolHelpers.AudioExtensions,
         Options:
         [
-            new ToolOptionDefinition("preset", "Target preset", "Quick upload size target.", ToolOptionKind.Enum, "discord-10mb", ["custom", "discord-10mb", "whatsapp-16mb", "email-25mb"]),
-            new ToolOptionDefinition("target-mb", "Target MB", "Target size in MB when preset is custom.", ToolOptionKind.Double, 10.0, MinValue: 0.1, MaxValue: 1024.0),
-            new ToolOptionDefinition("format", "Output format", "Target lossy audio format.", ToolOptionKind.Enum, "mp3", ["mp3", "opus", "m4a", "ogg"]),
+            new ToolOptionDefinition("preset", "Target preset", "Quick upload size target.", ToolOptionKind.Enum, "discord-10mb", ["custom", "discord-10mb", "whatsapp-16mb", "email-25mb"], Choices: FfmpegToolHelpers.CompressionPresetChoices),
+            new ToolOptionDefinition("target-mb", "Target MB", "Target size in MB when preset is custom.", ToolOptionKind.Double, 10.0, MinValue: 0.1, MaxValue: 1024.0, VisibleWhenOptionKey: "preset", VisibleWhenOptionValue: "custom"),
+            new ToolOptionDefinition("format", "Output format", "Target lossy audio format.", ToolOptionKind.Enum, "mp3", ["mp3", "opus", "m4a", "ogg"], Choices: FfmpegToolHelpers.LossyAudioFormatChoices),
             new ToolOptionDefinition("mono-fallback", "Mono fallback", "Switch low bitrate budgets to mono for cleaner speech.", ToolOptionKind.Boolean, true)
         ],
         RequiredDependencies: ["FFmpeg", "FFprobe"]);

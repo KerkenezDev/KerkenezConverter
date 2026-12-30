@@ -39,9 +39,9 @@ public sealed class VideoCompressTool : IConversionTool
         SupportedExtensions: FfmpegToolHelpers.VideoExtensions,
         Options:
         [
-            new ToolOptionDefinition("preset", "Target preset", "Quick upload size target.", ToolOptionKind.Enum, "discord-10mb", ["custom", "discord-10mb", "whatsapp-16mb", "email-25mb"]),
-            new ToolOptionDefinition("target-mb", "Target MB", "Target size in MB when preset is custom.", ToolOptionKind.Double, 10.0, MinValue: 0.25, MaxValue: 4096.0),
-            new ToolOptionDefinition("encoder", "Encoder", "Video encoder (libx264/libx265 use 2-pass; h264_nvenc uses single-invocation multipass).", ToolOptionKind.Enum, "libx264", ["libx264", "h264_nvenc", "libx265"]),
+            new ToolOptionDefinition("preset", "Target preset", "Quick upload size target.", ToolOptionKind.Enum, "discord-10mb", ["custom", "discord-10mb", "whatsapp-16mb", "email-25mb"], Choices: FfmpegToolHelpers.CompressionPresetChoices),
+            new ToolOptionDefinition("target-mb", "Target MB", "Target size in MB when preset is custom.", ToolOptionKind.Double, 10.0, MinValue: 0.25, MaxValue: 4096.0, VisibleWhenOptionKey: "preset", VisibleWhenOptionValue: "custom"),
+            new ToolOptionDefinition("encoder", "Encoder", "Video encoder (libx264/libx265 use 2-pass; h264_nvenc uses single-invocation multipass).", ToolOptionKind.Enum, "libx264", ["libx264", "h264_nvenc", "libx265"], Choices: FfmpegToolHelpers.VideoCompressEncoderChoices),
             new ToolOptionDefinition("audio-kbps", "Audio kbps", "Preferred AAC audio bitrate.", ToolOptionKind.Integer, 128, MinValue: 32, MaxValue: 320),
             new ToolOptionDefinition("auto-downscale", "Auto-downscale", "Automatically downscale resolution when video bitrate drops too low.", ToolOptionKind.Boolean, true),
             new ToolOptionDefinition("max-height", "Max height", "Optional maximum output height in pixels (0 = no cap).", ToolOptionKind.Integer, 0, MinValue: 0, MaxValue: 4320),

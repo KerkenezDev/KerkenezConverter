@@ -17,6 +17,13 @@ public enum ToolOptionKind
     Theme
 }
 
+public sealed record ToolOptionChoice(
+    string Value,
+    string Label,
+    string? Group = null,
+    string? Details = null,
+    string? Description = null);
+
 public sealed record ToolOptionDefinition(
     string Key,
     string Label,
@@ -27,7 +34,10 @@ public sealed record ToolOptionDefinition(
     double? MinValue = null,
     double? MaxValue = null,
     bool Required = false,
-    string? Group = null);
+    string? Group = null,
+    IReadOnlyList<ToolOptionChoice>? Choices = null,
+    string? VisibleWhenOptionKey = null,
+    string? VisibleWhenOptionValue = null);
 
 public sealed class ToolOptionValues
 {
@@ -219,10 +229,20 @@ public static partial class ToolOptionValidator
 
                 case ToolOptionKind.Enum:
                     var candidate = raw?.ToString() ?? string.Empty;
-                    if (def.AllowedValues is { Count: > 0 } &&
-                        !def.AllowedValues.Contains(candidate, StringComparer.OrdinalIgnoreCase))
+                    if (def.AllowedValues is { Count: > 0 })
                     {
-                        errors.Add($"Option '{def.Key}' value '{candidate}' is not valid. Allowed: {string.Join(", ", def.AllowedValues)}.");
+                        if (!def.AllowedValues.Contains(candidate, StringComparer.OrdinalIgnoreCase))
+                        {
+                            errors.Add($"Option '{def.Key}' value '{candidate}' is not valid. Allowed: {string.Join(", ", def.AllowedValues)}.");
+                        }
+                    }
+                    else if (def.Choices is { Count: > 0 })
+                    {
+                        var allowed = def.Choices.Select(c => c.Value).ToArray();
+                        if (!allowed.Contains(candidate, StringComparer.OrdinalIgnoreCase))
+                        {
+                            errors.Add($"Option '{def.Key}' value '{candidate}' is not valid. Allowed: {string.Join(", ", allowed)}.");
+                        }
                     }
                     break;
 

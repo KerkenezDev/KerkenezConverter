@@ -36,12 +36,12 @@ public sealed class AudioFormatTool : IConversionTool
         SupportedExtensions: FfmpegToolHelpers.AudioExtensions,
         Options:
         [
-            new ToolOptionDefinition("format", "Target format", "Output audio codec/container.", ToolOptionKind.Enum, "mp3", ["mp3", "wav", "flac", "m4a", "opus", "ogg"]),
+            new ToolOptionDefinition("format", "Target format", "Output audio codec/container.", ToolOptionKind.Enum, "mp3", ["mp3", "wav", "flac", "m4a", "opus", "ogg"], Choices: FfmpegToolHelpers.AudioFormatChoices),
             new ToolOptionDefinition("bitrate-kbps", "Bitrate kbps", "Target bitrate for lossy formats.", ToolOptionKind.Integer, 192, MinValue: 32, MaxValue: 320),
             new ToolOptionDefinition("sample-rate", "Sample rate (Hz)", "Optional output sample rate (0 = keep original).", ToolOptionKind.Integer, 0, MinValue: 0, MaxValue: 192000),
-            new ToolOptionDefinition("channels", "Channels", "Keep original, downmix mono, or force stereo.", ToolOptionKind.Enum, "keep", ["keep", "mono", "stereo"]),
+            new ToolOptionDefinition("channels", "Channels", "Keep original, downmix mono, or force stereo.", ToolOptionKind.Enum, "keep", ["keep", "mono", "stereo"], Choices: FfmpegToolHelpers.AudioChannelChoices),
             new ToolOptionDefinition("normalize", "Loudness normalize", "Apply EBU R128 loudnorm filter.", ToolOptionKind.Boolean, false),
-            new ToolOptionDefinition("target-lufs", "Target LUFS", "Integrated loudness target for loudnorm.", ToolOptionKind.Double, -16.0, MinValue: -36.0, MaxValue: -5.0),
+            new ToolOptionDefinition("target-lufs", "Target LUFS", "Integrated loudness target for loudnorm.", ToolOptionKind.Double, -16.0, MinValue: -36.0, MaxValue: -5.0, VisibleWhenOptionKey: "normalize", VisibleWhenOptionValue: "true"),
             new ToolOptionDefinition("start", "Start time", "Optional trim start timestamp.", ToolOptionKind.String),
             new ToolOptionDefinition("end", "End time", "Optional trim end timestamp.", ToolOptionKind.String),
             new ToolOptionDefinition("duration", "Duration", "Optional trim duration.", ToolOptionKind.String)

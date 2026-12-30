@@ -8,8 +8,8 @@ namespace Kerkenez.Converter.App;
 
 public partial class MainWindow : Window
 {
-    private const double ExpandedRailWidth = 236;
-    private const double CollapsedRailWidth = 56;
+    private const double ExpandedRailWidth = 220;
+    private const double CollapsedRailWidth = 60;
 
     private readonly MainWindowViewModel _viewModel;
 
@@ -38,9 +38,7 @@ public partial class MainWindow : Window
         try
         {
             var iconUri = new Uri("pack://application:,,,/KerkenezConverter;component/Assets/KerkenezConverter.ico", UriKind.Absolute);
-            var frame = BitmapFrame.Create(iconUri);
-            Icon = frame;
-            RailBrandIcon.Source = frame;
+            Icon = BitmapFrame.Create(iconUri);
         }
         catch
         {
@@ -73,11 +71,25 @@ public partial class MainWindow : Window
         var animation = new DoubleAnimation
         {
             To = targetWidth,
-            Duration = TimeSpan.FromMilliseconds(220),
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+            Duration = TimeSpan.FromMilliseconds(180),
+            // Starts fast and decelerates smoothly, matching Kerkenez Mail's crisp feel.
+            EasingFunction = new QuarticEase { EasingMode = EasingMode.EaseOut }
         };
 
         LeftRailBorder.BeginAnimation(WidthProperty, animation);
+    }
+
+    private void Workspace_DragEnter(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            _viewModel.IsDragOver = true;
+        }
+    }
+
+    private void Workspace_DragLeave(object sender, DragEventArgs e)
+    {
+        _viewModel.IsDragOver = false;
     }
 
     private void Workspace_DragOver(object sender, DragEventArgs e)
@@ -95,6 +107,7 @@ public partial class MainWindow : Window
 
     private void Workspace_Drop(object sender, DragEventArgs e)
     {
+        _viewModel.IsDragOver = false;
         if (e.Data.GetDataPresent(DataFormats.FileDrop) &&
             e.Data.GetData(DataFormats.FileDrop) is string[] droppedPaths)
         {

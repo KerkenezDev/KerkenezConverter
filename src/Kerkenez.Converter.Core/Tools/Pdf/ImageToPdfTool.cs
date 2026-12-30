@@ -22,8 +22,18 @@ public sealed class ImageToPdfTool : IConversionTool
         SupportedExtensions: ImageToolHelpers.SupportedInputExtensions,
         Options:
         [
-            new ToolOptionDefinition("page-size", "Page size", "Target PDF page size.", ToolOptionKind.Enum, "fit", ["fit", "a4", "letter"]),
-            new ToolOptionDefinition("orientation", "Orientation", "Page orientation for fixed page sizes.", ToolOptionKind.Enum, "auto", ["auto", "portrait", "landscape"]),
+            new ToolOptionDefinition("page-size", "Page size", "Target PDF page size.", ToolOptionKind.Enum, "fit", ["fit", "a4", "letter"], Choices:
+            [
+                new("fit", "Fit to Image", Details: "Exact aspect"),
+                new("a4", "A4", Details: "210 × 297 mm"),
+                new("letter", "Letter", Details: "8.5 × 11 in")
+            ]),
+            new ToolOptionDefinition("orientation", "Orientation", "Page orientation for fixed page sizes.", ToolOptionKind.Enum, "auto", ["auto", "portrait", "landscape"], Choices:
+            [
+                new("auto", "Auto", Details: "Match image"),
+                new("portrait", "Portrait", Details: "Tall"),
+                new("landscape", "Landscape", Details: "Wide")
+            ], VisibleWhenOptionKey: "page-size", VisibleWhenOptionValue: "a4|letter"),
             new ToolOptionDefinition("margin-mm", "Margin (mm)", "Uniform page margin in millimeters.", ToolOptionKind.Integer, 0, MinValue: 0, MaxValue: 50),
             new ToolOptionDefinition("background", "Background fill", "Fill color behind transparent images.", ToolOptionKind.Color, "#FFFFFF"),
             new ToolOptionDefinition("quality", "JPEG quality", "Image quality (100 uses lossless PNG embedding).", ToolOptionKind.Integer, 88, MinValue: 1, MaxValue: 100),

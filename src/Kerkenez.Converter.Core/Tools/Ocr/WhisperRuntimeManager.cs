@@ -1,18 +1,49 @@
 using System.IO.Compression;
+using Kerkenez.Converter.Core.Abstractions;
 
 namespace Kerkenez.Converter.Core.Tools.Ocr;
+
+public sealed record WhisperModelSpec(
+    string Id,
+    string Label,
+    string LanguageGroup,
+    string DownloadSize,
+    string MemoryRequired,
+    string Summary);
 
 public sealed class WhisperRuntimeManager
 {
     public const string RuntimePackageVersion = "1.9.6";
 
-    public static readonly string[] SupportedModels =
+    public static readonly IReadOnlyList<WhisperModelSpec> ModelCatalog =
     [
-        "tiny", "tiny.en", "base", "base.en", "small", "small.en",
-        "medium", "medium.en", "large-v3", "large-v3-turbo"
+        new("tiny", "Tiny", "Any Language", "75 MB", "~390 MB RAM", "Download ~75 MB · Memory ~390 MB RAM/VRAM · Fastest draft"),
+        new("base", "Base", "Any Language", "148 MB", "~500 MB RAM", "Download ~148 MB · Memory ~500 MB RAM/VRAM · Recommended everyday balance"),
+        new("small", "Small", "Any Language", "488 MB", "~1.0 GB RAM", "Download ~488 MB · Memory ~1.0 GB RAM/VRAM · High multilingual accuracy"),
+        new("large-v3-turbo", "Large v3 Turbo", "Any Language", "1.6 GB", "~2.2 GB RAM", "Download ~1.6 GB · Memory ~2.2 GB RAM/VRAM · Best accuracy & speed"),
+        new("tiny.en", "Tiny (EN)", "English", "75 MB", "~390 MB RAM", "Download ~75 MB · Memory ~390 MB RAM/VRAM · Fastest English draft"),
+        new("base.en", "Base (EN)", "English", "148 MB", "~500 MB RAM", "Download ~148 MB · Memory ~500 MB RAM/VRAM · Fast & accurate English"),
+        new("small.en", "Small (EN)", "English", "488 MB", "~1.0 GB RAM", "Download ~488 MB · Memory ~1.0 GB RAM/VRAM · Best English-only accuracy")
     ];
 
-    public static readonly string[] SupportedBackends = ["cpu", "vulkan", "cuda"];
+    public static readonly string[] SupportedModels =
+        ModelCatalog.Select(m => m.Id).ToArray();
+
+    public static readonly IReadOnlyList<ToolOptionChoice> ModelChoices =
+        ModelCatalog.Select(m => new ToolOptionChoice(
+            Value: m.Id,
+            Label: m.Label,
+            Group: m.LanguageGroup,
+            Details: $"{m.DownloadSize} · {m.MemoryRequired}",
+            Description: m.Summary)).ToArray();
+
+    public static readonly string[] SupportedBackends = ["cpu", "vulkan"];
+
+    public static readonly IReadOnlyList<ToolOptionChoice> RuntimeChoices =
+    [
+        new("cpu", "CPU", Details: "Universal", Description: "Runs on any Windows CPU (~50 MB runtime download)"),
+        new("vulkan", "Vulkan GPU", Details: "AMD / Intel / NVIDIA", Description: "GPU-accelerated via Vulkan across AMD, Intel, and NVIDIA")
+    ];
 
     private readonly HttpClient _http;
     private readonly string _rootDirectory;
@@ -44,9 +75,12 @@ public sealed class WhisperRuntimeManager
     {
         var pkgId = backend.Trim().ToLowerInvariant() switch
         {
+            "cpu" => "whisper.net.runtime",
             "vulkan" => "whisper.net.runtime.vulkan",
-            "cuda" => "whisper.net.runtime.cuda",
-            _ => "whisper.net.runtime"
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(backend),
+                backend,
+                "Unsupported Whisper runtime backend. Supported backends: cpu, vulkan.")
         };
         return $"https://api.nuget.org/v3-flatcontainer/{pkgId}/{RuntimePackageVersion}/{pkgId}.{RuntimePackageVersion}.nupkg";
     }
