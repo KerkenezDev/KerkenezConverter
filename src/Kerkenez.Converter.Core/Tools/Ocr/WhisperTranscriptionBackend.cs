@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Whisper.net;
 using Whisper.net.LibraryLoader;
 
@@ -42,7 +43,7 @@ public sealed class WhisperNetTranscriptionBackend(WhisperRuntimeManager runtime
             .EnsureRuntimeAsync(runtimeBackend, allowDownload, progress, cancellationToken)
             .ConfigureAwait(false);
 
-        RuntimeOptions.LibraryPath = runtimeDir;
+        ConfigureWhisperRuntimeLoader(runtimeDir, runtimeBackend);
 
         using var factory = WhisperFactory.FromPath(modelPath);
         var builder = factory.CreateBuilder();
@@ -83,4 +84,40 @@ public sealed class WhisperNetTranscriptionBackend(WhisperRuntimeManager runtime
 
         return segments;
     }
+
+    private static void ConfigureWhisperRuntimeLoader(string runtimeDir, string runtimeBackend)
+    {
+        var isVulkan = string.Equals(runtimeBackend.Trim(), "vulkan", StringComparison.OrdinalIgnoreCase);
+
+        // Whisper.net's NativeLibraryLoader calls Path.GetDirectoryName(RuntimeOptions.LibraryPath)
+        // and then probes:
+        //   - CPU:    <base>\runtimes\win-x64\
+        //   - Vulkan: <base>\runtimes\vulkan\win-x64\
+        var targetSubDir = isVulkan
+            ? Path.Combine(runtimeDir, "runtimes", "vulkan", "win-x64")
+            : Path.Combine(runtimeDir, "runtimes", "win-x64");
+
+        Directory.CreateDirectory(targetSubDir);
+
+        foreach (var dllPath in Directory.EnumerateFiles(runtimeDir, "*.dll", SearchOption.TopDirectoryOnly))
+        {
+            var destPath = Path.Combine(targetSubDir, Path.GetFileName(dllPath));
+            if (File.Exists(destPath)) continue;
+
+            if (!CreateHardLink(destPath, dllPath, IntPtr.Zero))
+            {
+                File.Copy(dllPath, destPath, overwrite: false);
+            }
+        }
+
+        // Pass a synthetic file path inside runtimeDir so Path.GetDirectoryName returns runtimeDir.
+        RuntimeOptions.LibraryPath = Path.Combine(runtimeDir, "whisper.probe");
+        RuntimeOptions.RuntimeLibraryOrder = isVulkan
+            ? [RuntimeLibrary.Vulkan, RuntimeLibrary.Cpu]
+            : [RuntimeLibrary.Cpu];
+    }
+
+    [DllImport("kernel32.dll", EntryPoint = "CreateHardLinkW", SetLastError = true, CharSet = CharSet.Unicode)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateHardLink(string lpFileName, string lpExistingFileName, IntPtr lpSecurityAttributes);
 }

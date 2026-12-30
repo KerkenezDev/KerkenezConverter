@@ -1624,7 +1624,15 @@
                                             <GridViewColumn Header="Items" Width="80" DisplayMemberBinding="{Binding ItemCountSummary}" />
                                             <GridViewColumn Header="Size / Savings" Width="150" DisplayMemberBinding="{Binding SavingsSummary}" />
                                             <GridViewColumn Header="Duration" Width="76" DisplayMemberBinding="{Binding DurationDisplay}" />
-                                            <GridViewColumn Header="Details" Width="320" DisplayMemberBinding="{Binding Details}" />
+                                            <GridViewColumn Header="Details" Width="320">
+                                                <GridViewColumn.CellTemplate>
+                                                    <DataTemplate DataType="{x:Type vm:QueueHistoryEntryViewModel}">
+                                                        <TextBlock Text="{Binding Details}"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   ToolTip="{Binding Details}" />
+                                                    </DataTemplate>
+                                                </GridViewColumn.CellTemplate>
+                                            </GridViewColumn>
                                         </GridView>
                                     </ListView.View>
                                 </ListView>
