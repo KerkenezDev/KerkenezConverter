@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Kerkenez.Converter.Core/Kerkenez.Converter.Core.csproj" />
+    <Project Path="src/Kerkenez.Converter.Cli/Kerkenez.Converter.Cli.csproj" />
+    <Project Path="src/Kerkenez.Converter.App/Kerkenez.Converter.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Kerkenez.Converter.Tests/Kerkenez.Converter.Tests.csproj" />
+  </Folder>
+</Solution>

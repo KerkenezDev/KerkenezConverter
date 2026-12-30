@@ -1,0 +1,17 @@
+# Build outputs
+bin/
+obj/
+publish/
+publish-cli/
+TestResults/
+
+# IDE & user files
+.vs/
+.idea/
+*.user
+*.suo
+*.swp
+
+# Logs & scratch
+*.log
+scratch/

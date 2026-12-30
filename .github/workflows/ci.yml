@@ -1,0 +1,30 @@
+name: CI Build and Test
+
+on:
+  push:
+    branches: [ main, dev ]
+  pull_request:
+    branches: [ main, dev ]
+
+jobs:
+  build-and-test:
+    name: Build & Test (Release)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore Dependencies
+        run: dotnet restore KerkenezConverter.slnx
+
+      - name: Build Solution (Release, Warnings as Errors)
+        run: dotnet build KerkenezConverter.slnx -c Release --no-restore -warnaserror
+
+      - name: Run Automated Test Suite
+        run: dotnet test tests/Kerkenez.Converter.Tests/Kerkenez.Converter.Tests.csproj -c Release --no-build

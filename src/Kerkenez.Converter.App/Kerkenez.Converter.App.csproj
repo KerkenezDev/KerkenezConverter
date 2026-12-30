@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>KerkenezConverter</AssemblyName>
+    <RootNamespace>Kerkenez.Converter.App</RootNamespace>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Title>Kerkenez Converter</Title>
+    <Description>Local-first desktop file conversion suite for Windows.</Description>
+    <ApplicationIcon>..\..\assets\KerkenezConverter.ico</ApplicationIcon>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <RetainVMGarbageCollection>false</RetainVMGarbageCollection>
+    <TieredCompilation>true</TieredCompilation>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="..\..\assets\KerkenezConverter.ico" Link="Assets\KerkenezConverter.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kerkenez.Converter.Core\Kerkenez.Converter.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Kerkenez.Converter.Tests" />
+  </ItemGroup>
+
+</Project>
